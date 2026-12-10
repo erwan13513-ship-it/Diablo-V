@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.6.0';
+const GAME_VERSION = '1.7.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -322,11 +322,12 @@ function newGame() {
       attackCd: 0, attackCdMax: .3, attackAnim: 0, attackDir: 0,
       sweepCd: 0, sweepCdMax: .9, spinTime: 0, spinDur: .35, sweepMult: 1,
       throwCd: 0, throwCdMax: 2.2, hasSpear: true,
+      mortality: 0,
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, boons: []
     },
-    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [],
+    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [],
     chamber: 0, spawnQueue: 0, spawnTimer: 0, bossChamber: false, chamberActive: false,
     killCount: 0
   };
@@ -399,6 +400,7 @@ function damageEnemy(e, dmg, knockX, knockY, isCrit) {
   if (e.hp <= 0 && !e.dying) {
     e.dying = .35;
     world.killCount++;
+    addMortality(e.boss ? 25 : e.elite ? 6 : 3);
     world.decals.push({ x: e.x + rand(-6, 6), y: e.y + 4, r: e.r * rand(1.1, 1.7), rot: rand(0, TAU), a: rand(.22, .38) });
     if (world.decals.length > 140) world.decals.shift();
     sfx('die');
@@ -452,6 +454,8 @@ function tryDash() {
 function hurtPlayer(dmg) {
   const p = world.player;
   if (p.invuln > 0 || p.dashTime > 0) return;
+  dmg *= 1 + .15 * mortalityTier();
+  p.mortality = Math.max(0, p.mortality - 8);
   p.hp -= dmg;
   p.invuln = .5; p.hurtAnim = .3;
   shake = Math.min(14, shake + 7);
@@ -499,10 +503,19 @@ function aimAngle() {
   return p.facing;
 }
 
+function mortalityTier() {
+  return Math.min(4, Math.floor(world.player.mortality / 25));
+}
+function addMortality(n) {
+  const p = world.player;
+  p.mortality = Math.min(100, p.mortality + n);
+}
+
 function playerAttack() {
   const p = world.player;
   if (p.attackCd > 0 || p.spinTime > 0 || !p.hasSpear) return;
-  const stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
+  let stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
+  if (mortalityTier() >= 4) stage = p.comboTimer > 0 ? (p.combo % 2) + 1 : 1;
   p.attackDir = aimAngle();
   p.combo = stage;
   p.comboTimer = stage === 3 ? 0 : .9;
@@ -519,7 +532,7 @@ function playerAttack() {
       while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
       if (Math.abs(da) > arc) continue;
       const isCrit = Math.random() < p.critChance;
-      damageEnemy(e, p.damage * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
+      damageEnemy(e, p.damage * (mortalityTier() >= 1 ? 1.2 : 1) * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
       hitAny = true;
     }
   } else {
@@ -574,6 +587,7 @@ function startSweep() {
   shake = Math.min(12, shake + 5);
   addParticles(p.x, p.y, '#ffd24a', 16, 220);
   sfx('whirl');
+  if (mortalityTier() >= 4) world.echoes.push({ x: p.x, y: p.y, t: .42 });
 }
 
 function showRewards() {
@@ -625,7 +639,8 @@ function update(dt) {
   p.sweepCd = Math.max(0, p.sweepCd - dt);
   p.spinTime = Math.max(0, p.spinTime - dt);
   p.throwCd = Math.max(0, p.throwCd - dt);
-  p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen);
+  p.mortality = Math.max(0, p.mortality - dt * .6);
+  p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen * (mortalityTier() >= 3 ? 1.6 : 1));
 
   const mv = moveInput();
   document.getElementById('btnDash').classList.toggle('cd', p.dashCd > 0);
@@ -636,12 +651,14 @@ function update(dt) {
   if (p.dashTime > 0) {
     p.dashTime -= dt; spd = p.speed * 3.4;
     mv.x = p.dashDirX; mv.y = p.dashDirY;
-    if (p.dashDamage > 0) {
+    const dashDmg = p.dashDamage > 0 ? p.dashDamage : mortalityTier() >= 2 ? p.damage * .5 : 0;
+    if (dashDmg > 0) {
       for (const e of world.enemies) {
         if (e.dying || e.lastDashId === p.dashId) continue;
         if (dist2(p.x, p.y, e.x, e.y) < (p.r + e.r + 10) * (p.r + e.r + 10)) {
           e.lastDashId = p.dashId;
-          damageEnemy(e, p.dashDamage * rand(.9, 1.1), p.dashDirX * 180, p.dashDirY * 180, false);
+          damageEnemy(e, dashDmg * rand(.9, 1.1), p.dashDirX * 180, p.dashDirY * 180, false);
+          addParticles(e.x, e.y, '#ffd24a', 4, 140);
         }
       }
     }
@@ -757,6 +774,22 @@ function update(dt) {
         sfx('catch');
         shake = Math.min(8, shake + 2);
       }
+    }
+  }
+
+  for (let i = world.echoes.length - 1; i >= 0; i--) {
+    const ec = world.echoes[i];
+    ec.t -= dt;
+    if (ec.t <= 0) {
+      world.echoes.splice(i, 1);
+      for (const e of world.enemies) {
+        if (e.dying) continue;
+        if (dist2(ec.x, ec.y, e.x, e.y) < (92 + e.r) * (92 + e.r))
+          damageEnemy(e, p.damage * .55 * rand(.9, 1.1), Math.cos(world.time * 7) * 140, Math.sin(world.time * 7) * 140, false);
+      }
+      addParticles(ec.x, ec.y, '#b06ad0', 16, 260);
+      shake = Math.min(10, shake + 3);
+      sfx('whirl');
     }
   }
 
@@ -1220,6 +1253,12 @@ function draw() {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(p.x, p.y + 2, 21, 0, TAU); ctx.stroke();
   }
+  const mt = mortalityTier();
+  if (mt > 0) {
+    ctx.strokeStyle = 'rgba(190,40,40,' + (.10 + mt * .07 + .03 * Math.sin(world.time * (2.5 + mt * 1.5))).toFixed(3) + ')';
+    ctx.lineWidth = 2 + mt;
+    ctx.beginPath(); ctx.arc(p.x, p.y + 2, 26 + mt * 2.5, 0, TAU); ctx.stroke();
+  }
   const sprW = 12 * PIX, sprH = 16 * PIX;
   const bobY = (p.moving && f % 2 === 1) ? PIX * .4 : 0;
   const blink = critical && Math.floor(world.time * 6) % 2 === 0;
@@ -1227,6 +1266,13 @@ function draw() {
   const pw = sprW * pulse, ph = sprH * pulse;
   ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - pw / 2 + leanX), Math.round(p.y - ph / 2 - bobY + leanY), pw, ph);
   ctx.globalAlpha = 1;
+
+  for (const ec of world.echoes) {
+    const pr = 1 - ec.t / .42;
+    ctx.strokeStyle = 'rgba(176,106,208,' + (pr * .5).toFixed(3) + ')';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ec.x, ec.y, 18 + pr * 74, 0, TAU); ctx.stroke();
+  }
 
   for (const pa of world.particles) {
     ctx.globalAlpha = clamp(pa.life / pa.maxLife, 0, 1);
@@ -1431,6 +1477,19 @@ function drawHud(p) {
   ctx.fillRect(bx, by, barW, barH);
   ctx.fillStyle = '#c9a028';
   ctx.fillRect(bx, by, barW * clamp(p.xp / p.xpNext, 0, 1), barH);
+
+  const mw = Math.min(300, CW * .36), mx = CW / 2 - mw / 2, my = 12;
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillRect(mx - 2, my - 2, mw + 4, 12);
+  ctx.fillStyle = '#3a1414';
+  ctx.fillRect(mx, my, mw, 8);
+  const mfrac = p.mortality / 100;
+  ctx.fillStyle = mfrac >= .75 ? '#c82828' : mfrac >= .5 ? '#a05030' : '#8a6a30';
+  ctx.fillRect(mx, my, mw * mfrac, 8);
+  for (let k = 1; k < 4; k++) {
+    ctx.fillStyle = 'rgba(0,0,0,.7)';
+    ctx.fillRect(mx + mw * k / 4 - 1, my, 2, 8);
+  }
 
 
   updateDomHud(p);
