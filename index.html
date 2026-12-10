@@ -196,7 +196,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.22.1';
+const GAME_VERSION = '1.22.2';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -1724,7 +1724,7 @@ function draw() {
     if (p.harvestT > 0) {
       const pr = 1 - p.harvestT / .55;
       const ha = p.harvestDir + pr * TAU * 2;
-      renderScythe({ x: p.x, y: p.y - jumpY }, ha, 8, 1, 1.75);
+      renderScythe({ x: p.x, y: p.y - jumpY }, ha, 8, 1, 1.6);
       ctx.strokeStyle = 'rgba(225,230,240,' + ((1 - pr) * .35).toFixed(2) + ')';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(p.x, p.y - jumpY, 110, ha - 1.2, ha + .2); ctx.stroke();
@@ -1732,7 +1732,7 @@ function draw() {
       const pr = attackPr = 1 - p.attackAnim / p.attackAnimMax;
       const q = pr * pr;
       if (p.combo === 3) {
-        renderScythe(p, p.attackDir - 1.55 + q * 3, 7, 1, 1.9);
+        renderScythe(p, p.attackDir - 1.55 + q * 3, 7, 1, 1.7);
         if (pr > .5) {
           const rr = (pr - .5) / .5;
           ctx.strokeStyle = 'rgba(201,160,40,' + ((1 - rr) * .55).toFixed(2) + ')';
@@ -1742,7 +1742,7 @@ function draw() {
       } else {
         const sdir = p.combo === 2 ? -1 : 1;
         const swa = p.attackDir + sdir * (1.2 - q * 2.1);
-        renderScythe(p, swa, 6 + q * 4, 1, 1.7);
+        renderScythe(p, swa, 6 + q * 4, 1, 1.55);
         ctx.strokeStyle = 'rgba(225,230,240,' + ((1 - q) * .4).toFixed(2) + ')';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -1750,14 +1750,14 @@ function draw() {
         ctx.stroke();
       }
     } else {
-      renderScythe(p, p.facing, 0, 1, 1.15);
+      renderScythe(p, p.facing, 0, 1, 1.1);
     }
     if (p.sweepAnim > 0) {
       const pr = 1 - p.sweepAnim / .32;
       const a1 = p.attackDir + 1.25 - pr * 2.5;
       const a2 = p.attackDir + Math.PI - 1.25 + pr * 2.5;
-      renderScythe(p, a1, 7, 1, 1.75);
-      renderScythe(p, a2, 7, .85, 1.75);
+      renderScythe(p, a1, 7, 1, 1.6);
+      renderScythe(p, a2, 7, .85, 1.6);
       ctx.strokeStyle = 'rgba(230,235,245,' + ((1 - pr) * .35).toFixed(2) + ')';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(p.x, p.y, 118, a1 - .8, a1 + .8); ctx.stroke();
@@ -1971,30 +1971,30 @@ function renderScythe(p, ang, ext, alpha, sc) {
   ctx.rotate(ang);
   if (sc && sc !== 1) ctx.scale(sc, sc);
   ctx.globalAlpha = alpha;
-  const hx = 28 + ext;
+  const hx = 28 + ext, cx = hx + 38;
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 5.6;
+  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 5.2;
   ctx.beginPath(); ctx.moveTo(-26, 12); ctx.lineTo(hx, -6); ctx.stroke();
-  ctx.strokeStyle = '#4a3826'; ctx.lineWidth = 4.2;
+  ctx.strokeStyle = '#4a3826'; ctx.lineWidth = 3.8;
   ctx.beginPath(); ctx.moveTo(-25, 10.4); ctx.lineTo(hx - 1, -7); ctx.stroke();
-  ctx.strokeStyle = '#6a5238'; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#6a5238'; ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.moveTo(-24, 9); ctx.lineTo(hx - 2, -8.2); ctx.stroke();
-  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 2.8;
+  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 2.6;
   ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-3, 15); ctx.stroke();
   ctx.beginPath();
-  ctx.arc(hx, 52, 56, -1.745, .262, false);
-  ctx.arc(hx, 52, 38, .035, -1.745, true);
+  ctx.arc(cx, -4, 38, Math.PI, 6.02, false);
+  ctx.arc(cx, -4, 27, 6.02, Math.PI, true);
   ctx.closePath();
   ctx.fillStyle = '#9aa2ac';
   ctx.fill();
-  ctx.strokeStyle = '#6d757f'; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#6d757f'; ctx.lineWidth = 1.2;
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(40,48,58,.4)'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(hx, 52, 40, .05, -1.6, true); ctx.stroke();
-  ctx.strokeStyle = '#eef4fc'; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.arc(hx, 52, 53.5, -1.7, .22, false); ctx.stroke();
-  ctx.strokeStyle = '#6d757f'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(hx, -7); ctx.lineTo(hx, 13); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,48,58,.38)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(cx, -4, 29.5, 3.5, 5.9, false); ctx.stroke();
+  ctx.strokeStyle = '#eef4fc'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, -4, 35.5, 3.25, 5.95, false); ctx.stroke();
+  ctx.strokeStyle = '#6d757f'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(hx, -7); ctx.lineTo(hx, 9); ctx.stroke();
   ctx.restore();
 }
 
