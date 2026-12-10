@@ -211,7 +211,7 @@ const hudInfo = document.getElementById('hudInfo');
 const hudBoss = document.getElementById('hudBoss');
 
 let state = 'menu';
-let shake = 0, flashTimer = 0;
+let shake = 0, flashTimer = 0, hitStop = 0;
 let world = null;
 
 const WEAPON = 'Fauche des Ombres';
@@ -266,16 +266,16 @@ function spawnEnemy(kind) {
 
   const c = world.chamber;
   const scale = 1 + c * 0.16;
-  const e = { x, y, kind, hitAnim: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1, lastSweepId: -1 };
+  const e = { x, y, kind, hitAnim: 0, squash: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1, lastSweepId: -1 };
 
   if (kind === 'skeleton') {
-    Object.assign(e, { r: 14, hp: 30 * scale, maxHp: 30 * scale, speed: rand(95, 130), dmg: 8 + c * 1.5, color: '#cfc7b0', gold: 4 + c, xp: 12 + c * 2 });
+    Object.assign(e, { r: 14, hp: 30 * scale, maxHp: 30 * scale, speed: rand(95, 130), dmg: 8 + c * 1.5, color: '#c9bda0', gold: 4 + c, xp: 12 + c * 2 });
   } else if (kind === 'cultist') {
-    Object.assign(e, { r: 13, hp: 22 * scale, maxHp: 22 * scale, speed: rand(70, 95), dmg: 10 + c * 1.8, color: '#8a4ab8', gold: 7 + c, xp: 18 + c * 3, shootCd: rand(1, 2.5) });
+    Object.assign(e, { r: 13, hp: 22 * scale, maxHp: 22 * scale, speed: rand(70, 95), dmg: 10 + c * 1.8, color: '#6e3d96', gold: 7 + c, xp: 18 + c * 3, shootCd: rand(1, 2.5) });
   } else if (kind === 'brute') {
-    Object.assign(e, { r: 20, hp: 80 * scale, maxHp: 80 * scale, speed: rand(60, 80), dmg: 16 + c * 2.5, color: '#b8622a', gold: 15 + c * 2, xp: 35 + c * 5 });
+    Object.assign(e, { r: 20, hp: 80 * scale, maxHp: 80 * scale, speed: rand(60, 80), dmg: 16 + c * 2.5, color: '#9a5226', gold: 15 + c * 2, xp: 35 + c * 5 });
   } else if (kind === 'boss') {
-    Object.assign(e, { r: 34, hp: 300 * scale, maxHp: 300 * scale, speed: 85, dmg: 24 + c * 3, color: '#c03030', gold: 150 + c * 10, xp: 220 + c * 20, boss: true, name: 'Seigneur des Cryptes', shootCd: 1.5 });
+    Object.assign(e, { r: 34, hp: 300 * scale, maxHp: 300 * scale, speed: 85, dmg: 24 + c * 3, color: '#a02828', gold: 150 + c * 10, xp: 220 + c * 20, boss: true, name: 'Seigneur des Cryptes', shootCd: 1.5 });
   }
   if (kind !== 'boss' && Math.random() < 0.08 + c * 0.005) {
     e.elite = true;
@@ -307,6 +307,8 @@ function addParticles(x, y, color, n, spd) {
 function damageEnemy(e, dmg, knockX, knockY, isCrit) {
   e.hp -= dmg;
   e.hitAnim = .15;
+  e.squash = .22;
+  hitStop = Math.max(hitStop, isCrit ? .06 : .035);
   e.vx += (knockX || 0); e.vy += (knockY || 0);
   addText(e.x + rand(-8, 8), e.y - e.r - 6, Math.round(dmg) + (isCrit ? ' !' : ''), isCrit ? '#ffd24a' : '#f0e6d2', .8, isCrit ? 19 : 14);
   addParticles(e.x, e.y, e.color, isCrit ? 10 : 5, 160);
@@ -512,6 +514,7 @@ function showRewards() {
 }
 
 function update(dt) {
+  if (hitStop > 0) { hitStop -= dt; return; }
   const p = world.player;
   world.time += dt;
   shake = Math.max(0, shake - dt * 40);
@@ -565,6 +568,7 @@ function update(dt) {
       continue;
     }
     e.hitAnim = Math.max(0, e.hitAnim - dt);
+    e.squash = Math.max(0, e.squash - dt * 1.6);
     e.x += e.vx * dt; e.y += e.vy * dt;
     e.vx *= Math.pow(.001, dt); e.vy *= Math.pow(.001, dt);
     e.x = clamp(e.x, e.r, ARENA - e.r); e.y = clamp(e.y, e.r, ARENA - e.r);
@@ -688,6 +692,74 @@ function update(dt) {
 }
 
 let floorPattern = null;
+let pillarSprite = null;
+function makePillar() {
+  const c = document.createElement('canvas');
+  c.width = 36; c.height = 74;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.beginPath(); g.ellipse(18, 70, 15, 5.5, 0, 0, TAU); g.fill();
+  const cg = g.createLinearGradient(10, 0, 26, 0);
+  cg.addColorStop(0, '#1c1410'); cg.addColorStop(.5, '#3e2e22'); cg.addColorStop(1, '#241a12');
+  g.fillStyle = cg; g.fillRect(10, 24, 16, 44);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(14, 24, 2, 44); g.fillRect(20, 24, 2, 44);
+  g.fillStyle = '#4a382a'; g.fillRect(7, 17, 22, 8); g.fillRect(8, 66, 20, 5);
+  g.strokeStyle = 'rgba(255,220,160,.08)';
+  g.strokeRect(7.5, 17.5, 21, 53);
+  pillarSprite = c;
+}
+function drawPillar(x, y, idx, withBanner) {
+  if (!pillarSprite) makePillar();
+  ctx.drawImage(pillarSprite, x - 18, y - 47);
+
+  const fl = 5 + Math.sin(world.time * 12 + x * .7 + y * .3) * 1.8;
+  const fg = ctx.createRadialGradient(x, y - 33, 0, x, y - 33, 46);
+  fg.addColorStop(0, 'rgba(255,150,50,.15)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(x - 46, y - 79, 92, 92);
+  ctx.fillStyle = '#e8862a';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 33 - fl * 1.6);
+  ctx.quadraticCurveTo(x + 3, y - 33 - fl * .5, x, y - 31);
+  ctx.quadraticCurveTo(x - 3, y - 33 - fl * .5, x, y - 33 - fl * 1.6);
+  ctx.fill();
+  ctx.fillStyle = '#ffd24a';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 33 - fl);
+  ctx.quadraticCurveTo(x + 1.6, y - 33 - fl * .4, x, y - 32);
+  ctx.quadraticCurveTo(x - 1.6, y - 33 - fl * .4, x, y - 33 - fl);
+  ctx.fill();
+
+  if (withBanner && idx % 3 === 0) {
+    const sw = Math.sin(world.time * 1.4 + x * .3) * 2.5;
+    ctx.fillStyle = '#571313';
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y - 17);
+    ctx.lineTo(x + 7, y - 17);
+    ctx.lineTo(x + 7 + sw, y + 10);
+    ctx.lineTo(x + 3 + sw, y + 17);
+    ctx.lineTo(x + sw, y + 12);
+    ctx.lineTo(x - 3 + sw, y + 18);
+    ctx.lineTo(x - 7 + sw, y + 10);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.3)';
+    ctx.fillRect(x - 7, y - 17, 14, 4);
+    ctx.fillStyle = '#c9973f';
+    ctx.fillRect(x - 5, y - 14, 10, 2);
+  }
+}
+function drawArchitecture() {
+  const inset = 74, gap = 240;
+  let idx = 0;
+  for (let x = gap * .5; x < ARENA - 60; x += gap) {
+    drawPillar(x, inset, idx++, true);
+    drawPillar(x, ARENA - inset, idx++, true);
+  }
+  for (let y = gap; y < ARENA - 60; y += gap) {
+    drawPillar(inset, y, idx++, false);
+    drawPillar(ARENA - inset, y, idx++, false);
+  }
+}
 function makeFloor() {
   const c = document.createElement('canvas');
   c.width = 160; c.height = 160;
@@ -745,6 +817,8 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
+  drawArchitecture();
+
   for (const pk of world.pickups) {
     const bob = Math.sin(pk.t) * 3;
     if (pk.type === 'gold') {
@@ -752,7 +826,7 @@ function draw() {
       ctx.beginPath(); ctx.ellipse(pk.x, pk.y + bob, 5, 5, 0, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#8a6a10'; ctx.stroke();
     } else if (pk.type === 'xp') {
-      ctx.fillStyle = '#5ab0ff';
+      ctx.fillStyle = '#c9b478';
       ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 3.5, 0, TAU); ctx.fill();
     } else if (pk.type === 'heal') {
       ctx.fillStyle = '#a82020';
@@ -777,6 +851,7 @@ function draw() {
     ctx.translate(e.x, e.y);
     ctx.globalAlpha = e.dying > 0 ? dyingScale : 1;
     ctx.scale(dyingScale, dyingScale);
+    if (e.squash > 0) ctx.scale(1 + e.squash * .9, 1 - e.squash * .9);
 
     ctx.fillStyle = 'rgba(0,0,0,.4)';
     ctx.beginPath(); ctx.ellipse(0, e.r * .55, e.r * .9, e.r * .38, 0, 0, TAU); ctx.fill();
@@ -883,14 +958,14 @@ function draw() {
   }
 
   const sway = Math.sin(world.time * 9) * 1.6;
-  ctx.fillStyle = '#241c28';
+  ctx.fillStyle = '#2a2026';
   ctx.beginPath();
   ctx.moveTo(sway * .4, -7);
   ctx.quadraticCurveTo(11, 2, 9 + sway, 15);
   ctx.lineTo(-9 + sway, 15);
   ctx.quadraticCurveTo(-11, 2, sway * .4, -7);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#43354d'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = '#4a3a40'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#54402f';
   ctx.beginPath();
   ctx.moveTo(0, -27);
@@ -924,6 +999,19 @@ function draw() {
     ctx.fillStyle = t.color; ctx.fillText(t.str, t.x, t.y);
   }
   ctx.globalAlpha = 1;
+
+  const lg = ctx.createRadialGradient(p.x, p.y, 60, p.x, p.y, 330);
+  lg.addColorStop(0, 'rgba(5,3,2,0)');
+  lg.addColorStop(.55, 'rgba(5,3,2,.12)');
+  lg.addColorStop(1, 'rgba(5,3,2,.62)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(world.camX - W, world.camY - H, W * 2, H * 2);
+  const wg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 150);
+  wg.addColorStop(0, 'rgba(255,170,80,' + (.07 + .02 * Math.sin(world.time * 8)).toFixed(3) + ')');
+  wg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = wg;
+  ctx.fillRect(p.x - 150, p.y - 150, 300, 300);
+
   ctx.restore();
 
   drawFog();
