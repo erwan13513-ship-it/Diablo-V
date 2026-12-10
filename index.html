@@ -187,7 +187,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.18.0';
+const GAME_VERSION = '1.19.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -335,6 +335,10 @@ const BOONS = [
   { id:'still',  god:'Sang qui dort',       name:'Décroissance ralentie',       desc:'La Mortalité redescend deux fois moins vite avec le temps.',    apply:p => p.decayMult *= .5 },
   { id:'martyr', god:'Couronne de martyre', name:'Régénération au maximum',     desc:'À Mortalité maximale, vous régénérez 2 PV par seconde.',        apply:p => p.martyrHeal = 1 },
   { id:'eclipse',god:'Éclipse de sang',     name:'Paliers renforcés',           desc:'Les bonus de palier de Mortalité sont amplifiés.',              apply:p => p.tierBoost = 1 },
+  { id:'nova',   god:'Éruption du martyre',   name:'Nova de sang',          desc:'À Mortalité maximale, les victimes explosent et brûlent les proches.', apply:p => p.bloodNova = 1 },
+  { id:'wail',   god:'Lames hurlantes',       name:'Éclats spectraux',      desc:'Vos critiques invoquent un éclat violet qui file sur un autre ennemi.', apply:p => p.spectral = 1 },
+  { id:'unbound',god:'Écho déchaîné',         name:'Écho sans condition',   desc:'Le balayage laisse toujours un écho violet, sans attendre le palier 4.', apply:p => p.echoSweep = 1 },
+  { id:'tithe',  god:'Dîme de sang',          name:'Mana des victimes',     desc:'Au-dessus de 50 % de Mortalité, chaque victime rend 4 mana.', apply:p => p.manaOnKill = 1 },
 ];
 
 function newGame() {
@@ -353,7 +357,7 @@ function newGame() {
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       thorns: 0, revives: 0, goldMult: 1, magnetR: 130, throwMult: 1, throwRange: 1, auraSlow: 0,
-      mortalityGain: 1, mortalityLoss: 1, decayMult: 1, martyrHeal: 0, tierBoost: 0,
+      mortalityGain: 1, mortalityLoss: 1, decayMult: 1, martyrHeal: 0, tierBoost: 0, bloodNova: 0, spectral: 0, echoSweep: 0, manaOnKill: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, stepT: 0, boons: []
     },
     enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [], obstacles: [],
@@ -426,6 +430,19 @@ function damageEnemy(e, dmg, knockX, knockY, isCrit) {
   e.vx += (knockX || 0); e.vy += (knockY || 0);
   addText(e.x + rand(-8, 8), e.y - e.r - 6, Math.round(dmg) + (isCrit ? ' !' : ''), isCrit ? '#ffd24a' : '#f0e6d2', .8, isCrit ? 19 : 14);
   addParticles(e.x, e.y, e.color, isCrit ? 10 : 5, 160);
+  if (isCrit && world.player.spectral > 0) {
+    let best = null, bd = 480 * 480;
+    for (const o of world.enemies) {
+      if (o === e || o.dying) continue;
+      const dd = dist2(e.x, e.y, o.x, o.y);
+      if (dd < bd) { bd = dd; best = o; }
+    }
+    if (best) {
+      const sa = Math.atan2(best.y - e.y, best.x - e.x);
+      world.projectiles.push({ x: e.x, y: e.y, vx: Math.cos(sa) * 460, vy: Math.sin(sa) * 460, r: 6, dmg: world.player.damage * .5, life: 1.2, color: '#b06ad0', friendly: true });
+      sfx('throw');
+    }
+  }
   if (Math.random() < (isCrit ? .7 : .45)) {
     world.decals.push({ x: e.x + rand(-12, 12), y: e.y + rand(-4, 12), r: rand(3.5, 9), rot: rand(0, TAU), a: rand(.16, .3) });
     if (world.decals.length > 140) world.decals.shift();
@@ -442,6 +459,8 @@ function damageEnemy(e, dmg, knockX, knockY, isCrit) {
     addParticles(e.x, e.y, e.color, 18, 220);
     dropLoot(e);
     const p = world.player;
+    if (p.bloodNova > 0 && p.mortality >= 100) world.echoes.push({ x: e.x, y: e.y, t: .3, nova: true });
+    if (p.manaOnKill > 0 && p.mortality >= 50) p.mana = Math.min(p.maxMana, p.mana + 4);
     if (p.lifeOnKill > 0) p.hp = Math.min(p.maxHp, p.hp + p.lifeOnKill);
   }
 }
@@ -633,7 +652,7 @@ function startSweep() {
   shake = Math.min(12, shake + 5);
   addParticles(p.x, p.y, '#ffd24a', 16, 220);
   sfx('whirl');
-  if (mortalityTier() >= 4) world.echoes.push({ x: p.x, y: p.y, t: .42 });
+  if (p.echoSweep > 0 || mortalityTier() >= 4) world.echoes.push({ x: p.x, y: p.y, t: .42 });
 }
 
 function showRewards() {
@@ -805,6 +824,16 @@ function update(dt) {
     }
     pr.life -= dt;
     let dead = pr.life <= 0 || hitOb || pr.x < 0 || pr.y < 0 || pr.x > ARENA || pr.y > ARENA;
+    if (pr.friendly) {
+      for (const e of world.enemies) {
+        if (e.dying) continue;
+        if (dist2(pr.x, pr.y, e.x, e.y) < (pr.r + e.r) * (pr.r + e.r)) {
+          damageEnemy(e, pr.dmg, pr.vx * .4, pr.vy * .4, false);
+          dead = true;
+          break;
+        }
+      }
+    }
     if (!dead && dist2(pr.x, pr.y, p.x, p.y) < (pr.r + p.r) * (pr.r + p.r)) {
       hurtPlayer(pr.dmg);
       dead = true;
@@ -865,12 +894,13 @@ function update(dt) {
     ec.t -= dt;
     if (ec.t <= 0) {
       world.echoes.splice(i, 1);
+      const er = ec.nova ? 110 : 92, edm = ec.nova ? .8 : .55, ecol = ec.nova ? '#e04030' : '#b06ad0';
       for (const e of world.enemies) {
         if (e.dying) continue;
-        if (dist2(ec.x, ec.y, e.x, e.y) < (92 + e.r) * (92 + e.r))
-          damageEnemy(e, p.damage * .55 * rand(.9, 1.1), Math.cos(world.time * 7) * 140, Math.sin(world.time * 7) * 140, false);
+        if (dist2(ec.x, ec.y, e.x, e.y) < (er + e.r) * (er + e.r))
+          damageEnemy(e, p.damage * edm * rand(.9, 1.1), Math.cos(world.time * 7) * 140, Math.sin(world.time * 7) * 140, false);
       }
-      addParticles(ec.x, ec.y, '#b06ad0', 16, 260);
+      addParticles(ec.x, ec.y, ecol, 16, 260);
       shake = Math.min(10, shake + 3);
       sfx('whirl');
     }
@@ -1620,8 +1650,8 @@ function draw() {
   ctx.globalAlpha = 1;
 
   for (const ec of world.echoes) {
-    const pr = 1 - ec.t / .42;
-    ctx.strokeStyle = 'rgba(176,106,208,' + (pr * .5).toFixed(3) + ')';
+    const pr = 1 - ec.t / (ec.nova ? .3 : .42);
+    ctx.strokeStyle = 'rgba(' + (ec.nova ? '224,64,48' : '176,106,208') + ',' + (pr * .5).toFixed(3) + ')';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(ec.x, ec.y, 18 + pr * 74, 0, TAU); ctx.stroke();
   }
