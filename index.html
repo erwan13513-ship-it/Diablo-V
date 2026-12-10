@@ -24,6 +24,25 @@
   .hidden { display:none !important; }
   #deathTitle { color:#a83232; text-shadow:0 0 24px #500, 0 2px 2px #000; }
   #rewardOverlay { background:rgba(5,3,2,.88); z-index:9; }
+  #btnPause {
+    position:fixed; top:12px; right:14px; z-index:6; width:44px; height:44px;
+    border-radius:8px; background:rgba(40,24,10,.7); border:2px solid rgba(201,151,63,.5);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation;
+  }
+  #btnPause:active { background:rgba(120,70,20,.8); }
+  #btnPause svg { width:18px; height:18px; pointer-events:none; }
+  #pauseOverlay {
+    position:fixed; inset:0; z-index:11; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(5,3,2,.82); font-family:'Courier New', ui-monospace, monospace; color:#d8c9a3; text-align:center;
+  }
+  #pauseOverlay h2 { color:#c9973f; font-size:2.2em; margin:0 0 .9em; text-shadow:0 0 18px #7a3b0a, 0 2px 2px #000; letter-spacing:.06em; }
+  #pauseOverlay .psub { color:#8a6f4a; margin:0 0 1.4em; font-size:.95em; }
+  #pauseOverlay button {
+    padding:.7em 2.4em; font-size:1.2em; font-family:inherit; cursor:pointer;
+    color:#e8d5a8; background:linear-gradient(#4a2a10, #2a1608); border:1px solid #8a5a20; border-radius:6px;
+    text-shadow:0 1px 1px #000; touch-action:manipulation;
+  }
+  #pauseOverlay button:hover { background:linear-gradient(#6a3d16, #3a2009); border-color:#c9973f; }
   #rewardOverlay h2 { color:#c9973f; font-size:2em; margin:0; text-shadow:0 0 18px #7a3b0a; }
   #rewardOverlay .sub { color:#8a6f4a; margin:.4em 0 1em; }
   #rewardCards { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; max-width:760px; }
@@ -72,6 +91,14 @@
   <div class="tbtn" id="btnAttack"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="4" width="2" height="1"/><rect x="11" y="3" width="2" height="1"/><rect x="12" y="2" width="1" height="1"/></svg></div>
   <div class="tbtn" id="btnElbow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/></svg></div>
   <div class="tbtn" id="btnDash"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/></svg></div>
+</div>
+
+<div id="btnPause"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="3" y="2" width="3" height="12"/><rect x="10" y="2" width="3" height="12"/></svg></div>
+
+<div id="pauseOverlay" class="hidden">
+  <h2>Pause</h2>
+  <p class="psub">La crypte retient son souffle…</p>
+  <button id="resumeBtn">Reprendre le jeu</button>
 </div>
 
 <div id="rewardOverlay" class="hidden">
@@ -136,6 +163,10 @@ window.addEventListener('mouseup', e => { if (e.button === 0) mouse.left = false
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (state === 'play') pauseGame();
+    else if (state === 'paused') resumeGame();
+  }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -937,7 +968,26 @@ function draw() {
 
   if (p.invuln > 0 && Math.sin(world.time * 60) > 0) ctx.globalAlpha = .5;
 
-  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / p.attackAnimMax) * Math.PI) * 22 : 0;
+  let spearExt = 0, leanX = 0, leanY = 0;
+  if (p.attackAnim > 0 && p.spinTime <= 0) {
+    const pr = 1 - p.attackAnim / p.attackAnimMax;
+    if (pr < .3) {
+      spearExt = -7 * (pr / .3);
+      leanX = Math.cos(p.attackDir) * -2.5;
+      leanY = Math.sin(p.attackDir) * -2.5;
+    } else {
+      const q = (pr - .3) / .7;
+      spearExt = Math.sin(q * Math.PI) * 24;
+      leanX = Math.cos(p.attackDir) * 3;
+      leanY = Math.sin(p.attackDir) * 3;
+      ctx.strokeStyle = 'rgba(230,215,180,' + ((1 - q) * .45).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(p.x + Math.cos(p.attackDir) * 18, p.y + Math.sin(p.attackDir) * 18);
+      ctx.lineTo(p.x + Math.cos(p.attackDir) * (46 + spearExt), p.y + Math.sin(p.attackDir) * (46 + spearExt));
+      ctx.stroke();
+    }
+  }
   if (p.spinTime > 0) {
     const pr = 1 - p.spinTime / p.spinDur;
     renderSpear(p, p.facing + pr * TAU * 1.5, Math.sin(Math.min(1, pr * 1.3) * Math.PI) * 10, 1);
@@ -945,7 +995,7 @@ function draw() {
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, 88, 0, TAU); ctx.stroke();
   } else {
-    renderSpear(p, p.facing, ext, 1);
+    renderSpear(p, p.facing, spearExt, 1);
   }
   if (p.sweepAnim > 0) {
     const pr = 1 - p.sweepAnim / .26;
@@ -970,7 +1020,7 @@ function draw() {
   const sprW = 12 * PIX, sprH = 16 * PIX;
   const bobY = (p.moving && f % 2 === 1) ? PIX * .4 : 0;
   const blink = critical && Math.floor(world.time * 6) % 2 === 0;
-  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - sprW / 2), Math.round(p.y + 16 - sprH - bobY));
+  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - sprW / 2 + leanX), Math.round(p.y + 16 - sprH - bobY + leanY));
   ctx.globalAlpha = 1;
 
   for (const pa of world.particles) {
@@ -1207,6 +1257,21 @@ function loop(ts) {
   draw();
   requestAnimationFrame(loop);
 }
+
+const pauseOverlay = document.getElementById('pauseOverlay');
+function pauseGame() {
+  if (state !== 'play') return;
+  state = 'paused';
+  pauseOverlay.classList.remove('hidden');
+}
+function resumeGame() {
+  if (state !== 'paused') return;
+  state = 'play';
+  pauseOverlay.classList.add('hidden');
+}
+document.getElementById('btnPause').addEventListener('pointerdown', e => { e.preventDefault(); pauseGame(); });
+document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
 document.getElementById('startBtn').addEventListener('click', () => {
   document.getElementById('overlay').classList.add('hidden');
