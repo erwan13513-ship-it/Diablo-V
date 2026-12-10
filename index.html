@@ -42,6 +42,7 @@
     color:#e8d5a8; font-size:30px; user-select:none; -webkit-user-select:none; text-shadow:0 1px 2px #000;
   }
   .tbtn:active { background:rgba(120,70,20,.7); }
+  .tbtn svg { width:52%; height:52%; pointer-events:none; filter:drop-shadow(0 1px 1px #000); }
   #btnAttack { right:24px;  bottom:110px; width:92px; height:92px; font-size:40px; }
   #btnWhirl  { right:130px; bottom:60px;  width:70px; height:70px; }
   #btnDash   { right:36px;  bottom:225px; width:70px; height:70px; }
@@ -52,9 +53,9 @@
 <canvas id="game"></canvas>
 
 <div id="touchUI" class="hidden">
-  <div class="tbtn" id="btnAttack">⚔</div>
-  <div class="tbtn" id="btnWhirl">🌀</div>
-  <div class="tbtn" id="btnDash">💨</div>
+  <div class="tbtn" id="btnAttack"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2" stroke-linecap="round"><path d="M4 20 L16 8"/><path d="M14 4 L20 4 L20 10"/><path d="M20 4 L16 8"/></svg></div>
+  <div class="tbtn" id="btnElbow"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2.2" stroke-linecap="round"><path d="M5 18 A 11 11 0 0 1 19 6"/><path d="M8 20 A 8.5 8.5 0 0 1 18 10"/></svg></div>
+  <div class="tbtn" id="btnDash"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6 L11 12 L5 18"/><path d="M12 6 L18 12 L12 18"/></svg></div>
 </div>
 
 <div id="rewardOverlay" class="hidden">
@@ -69,11 +70,11 @@
   <p id="desc">Enfoncez-vous chambre après chambre dans les cryptes de Tristram. Purgez chaque salle, puis choisissez la bénédiction des anciens. Une seule arme, aucun retour en arrière — que la Lumière vous garde.</p>
   <p class="keys" id="keysHelp">
     <b>ZQSD / WASD</b> — se déplacer &nbsp;•&nbsp; <b>Clic gauche</b> — Fauche des Ombres &nbsp;•&nbsp;
-    <b>Clic droit / Espace</b> — Tourbillon (mana) &nbsp;•&nbsp; <b>Maj</b> — ruée (invulnérable)
+    <b>Clic droit / Espace</b> — Coup de coude (mana) &nbsp;•&nbsp; <b>Maj</b> — ruée (invulnérable)
   </p>
   <p class="keys hidden" id="touchHelp">
-    <b>Joystick</b> (moitié gauche) — se déplacer &nbsp;•&nbsp; <b>⚔</b> — attaque &nbsp;•&nbsp;
-    <b>🌀</b> — Tourbillon &nbsp;•&nbsp; <b>💨</b> — ruée (invulnérable)
+    <b>Joystick</b> (moitié gauche) — se déplacer &nbsp;•&nbsp; <b>Lance</b> — attaque &nbsp;•&nbsp;
+    <b>Coude</b> — élan percutant &nbsp;•&nbsp; <b>Flèches</b> — ruée (invulnérable)
   </p>
   <button id="startBtn">Descendre dans la crypte</button>
 </div>
@@ -109,7 +110,7 @@ const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx 
 
 const keys = {};
 const mouse = { x: 0, y: 0, left: false, right: false };
-const touchBtn = { attack: false, whirl: false };
+const touchBtn = { attack: false, elbow: false };
 const joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -158,7 +159,7 @@ function bindBtn(id, down, up) {
   el.addEventListener('pointercancel', () => up && up());
 }
 bindBtn('btnAttack', () => touchBtn.attack = true, () => touchBtn.attack = false);
-bindBtn('btnWhirl', () => touchBtn.whirl = true, () => touchBtn.whirl = false);
+bindBtn('btnElbow', () => touchBtn.elbow = true, () => touchBtn.elbow = false);
 bindBtn('btnDash', () => tryDash());
 
 let audioCtx = null;
@@ -175,7 +176,7 @@ function sfx(type) {
       coin: [880, 1320,'triangle',  .07, .06],
       level:[440, 880, 'triangle',  .35, .18],
       die:  [160, 40,  'sawtooth',  .30, .18],
-      whirl:[130, 110, 'sawtooth',  .18, .07],
+      whirl:[190, 70,  'sawtooth',  .16, .12],
       dash: [520, 200, 'triangle',  .12, .08],
       heal: [390, 660, 'triangle',  .22, .10],
       boon: [330, 990, 'triangle',  .45, .18],
@@ -200,9 +201,9 @@ const BOONS = [
   { id:'swift',  god:'Pas de l\'Ombre',  name:'Ruée plus rapide',       desc:'-25 % de temps de recharge sur la ruée.',         apply:p => p.dashCdMax = Math.max(.35, p.dashCdMax * .75) },
   { id:'heart',  god:'Cœur de pierre',   name:'+25 PV max',             desc:'Vitalité accrue, et soigne la moitié de vos PV.', apply:p => { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * .5); } },
   { id:'vamp',   god:'Soif vampirique',  name:'+1,5 PV par victime',    desc:'Chaque ennemi abattu rend un peu de vie.',        apply:p => p.lifeOnKill += 1.5 },
-  { id:'storm',  god:'Tempête d\'acier', name:'Tourbillon renforcé',    desc:'+25 % dégâts, +15 % de rayon sur le Tourbillon.', apply:p => { p.whirlMult *= 1.25; p.whirlRadius *= 1.15; } },
+  { id:'storm',  god:'Tempête d\'acier', name:'Coude renforcé',         desc:'+25 % dégâts sur le coup de coude.',              apply:p => p.elbowMult *= 1.25 },
   { id:'eye',    god:'Œil du destin',    name:'+10 % critique',         desc:'Vos coups critiques frappent deux fois plus fort.',apply:p => p.critChance = Math.min(.6, p.critChance + .1) },
-  { id:'flow',   god:'Flux arcanique',   name:'+60 % régén. de mana',   desc:'Le Tourbillon revient plus vite.',                apply:p => p.manaRegen *= 1.6 },
+  { id:'flow',   god:'Flux arcanique',   name:'+60 % régén. de mana',   desc:'Le coup de coude revient plus vite.',                apply:p => p.manaRegen *= 1.6 },
   { id:'crimson',god:'Ruée écarlate',    name:'La ruée blesse',         desc:'Traversez vos ennemis en les lacérant.',          apply:p => p.dashDamage = p.dashDamage > 0 ? p.dashDamage * 1.6 : Math.round(p.damage * .8) },
   { id:'fervor', god:'Élan belliqueux',  name:'+12 % vitesse d\'attaque',desc:'La Fauche s\'abat plus souvent.',                apply:p => p.attackCdMax = Math.max(.12, p.attackCdMax * .88) },
   { id:'hoard',  god:'Trésor oublié',    name:'+60 or',                 desc:'La cupidité est aussi une vertu.',                apply:p => p.gold += 60 },
@@ -218,8 +219,7 @@ function newGame() {
       speed: 255, damage: 22, level: 1, xp: 0, xpNext: 60,
       gold: 0, facing: 0, critChance: .15, lifeOnKill: 0,
       attackCd: 0, attackCdMax: .3, attackAnim: 0, attackDir: 0,
-      whirlRadius: 95, whirlMult: 1,
-      whirlwind: 0, whirlTick: 0,
+      elbowCd: 0, elbowCdMax: .8, elbowTime: 0, elbowId: 0, elbowMult: 1,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, boons: []
     },
@@ -245,7 +245,7 @@ function spawnEnemy(kind) {
 
   const c = world.chamber;
   const scale = 1 + c * 0.16;
-  const e = { x, y, kind, hitAnim: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1 };
+  const e = { x, y, kind, hitAnim: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1, lastElbowId: -1 };
 
   if (kind === 'skeleton') {
     Object.assign(e, { r: 14, hp: 30 * scale, maxHp: 30 * scale, speed: rand(95, 130), dmg: 8 + c * 1.5, color: '#cfc7b0', gold: 4 + c, xp: 12 + c * 2 });
@@ -399,10 +399,10 @@ function aimAngle() {
 
 function playerAttack() {
   const p = world.player;
-  if (p.attackCd > 0 || p.whirlwind > 0) return;
+  if (p.attackCd > 0 || p.elbowTime > 0) return;
   p.attackCd = p.attackCdMax; p.attackAnim = .18;
   p.attackDir = aimAngle();
-  const range = 78, arc = 1.5;
+  const range = 108, arc = .7;
   let hitAny = false;
   for (const e of world.enemies) {
     if (e.dying) continue;
@@ -412,17 +412,17 @@ function playerAttack() {
     while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
     if (Math.abs(da) > arc) continue;
     const isCrit = Math.random() < p.critChance;
-    damageEnemy(e, p.damage * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 130, Math.sin(p.attackDir) * 130, isCrit);
+    damageEnemy(e, p.damage * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
     hitAny = true;
   }
   if (hitAny) shake = Math.min(10, shake + 3);
 }
 
-function startWhirlwind() {
+function startElbow() {
   const p = world.player;
-  if (p.whirlwind > 0 || p.mana < 20) return;
-  p.mana -= 20;
-  p.whirlwind = 1.4;
+  if (p.elbowTime > 0 || p.elbowCd > 0 || p.mana < 15) return;
+  p.mana -= 15;
+  p.elbowTime = .2; p.elbowCd = p.elbowCdMax; p.elbowId++;
   sfx('whirl');
 }
 
@@ -468,13 +468,15 @@ function update(dt) {
   p.invuln = Math.max(0, p.invuln - dt);
   p.hurtAnim = Math.max(0, p.hurtAnim - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
+  p.elbowCd = Math.max(0, p.elbowCd - dt);
+  p.elbowTime = Math.max(0, p.elbowTime - dt);
   p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen);
 
   const mv = moveInput();
   document.getElementById('btnDash').classList.toggle('cd', p.dashCd > 0);
 
   let spd = p.speed;
-  if (p.whirlwind > 0) spd *= .55;
+  if (p.elbowTime > 0) spd *= .25;
   if (p.dashTime > 0) {
     p.dashTime -= dt; spd = p.speed * 3.4;
     mv.x = p.dashDirX; mv.y = p.dashDirY;
@@ -495,18 +497,19 @@ function update(dt) {
   p.facing = aimAngle();
 
   if (mouse.left || touchBtn.attack) playerAttack();
-  if (mouse.right || keys.Space || touchBtn.whirl) startWhirlwind();
+  if (mouse.right || keys.Space || touchBtn.elbow) startElbow();
   if ((keys.ShiftLeft || keys.ShiftRight) && p.dashCd <= 0) tryDash();
 
-  if (p.whirlwind > 0) {
-    p.whirlwind -= dt;
-    p.whirlTick -= dt;
-    if (p.whirlTick <= 0) {
-      p.whirlTick = .18;
-      for (const e of world.enemies) {
-        if (e.dying) continue;
-        if (dist2(p.x, p.y, e.x, e.y) < (p.whirlRadius + e.r) * (p.whirlRadius + e.r))
-          damageEnemy(e, p.damage * .55 * p.whirlMult * rand(.9, 1.1), (e.x - p.x) * 1.2, (e.y - p.y) * 1.2, false);
+  if (p.elbowTime > 0) {
+    const lunge = 430;
+    p.x = clamp(p.x + Math.cos(p.facing) * lunge * dt, p.r, ARENA - p.r);
+    p.y = clamp(p.y + Math.sin(p.facing) * lunge * dt, p.r, ARENA - p.r);
+    for (const e of world.enemies) {
+      if (e.dying || e.lastElbowId === p.elbowId) continue;
+      if (dist2(p.x, p.y, e.x, e.y) < (66 + e.r) * (66 + e.r)) {
+        e.lastElbowId = p.elbowId;
+        const a = Math.atan2(e.y - p.y, e.x - p.x);
+        damageEnemy(e, p.damage * .85 * p.elbowMult * rand(.9, 1.1), Math.cos(a) * 240, Math.sin(a) * 240, false);
       }
     }
   }
@@ -801,10 +804,13 @@ function draw() {
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   ctx.beginPath(); ctx.ellipse(p.x, p.y + 11, 14, 5.5, 0, 0, TAU); ctx.fill();
 
-  if (p.whirlwind > 0) {
-    ctx.strokeStyle = 'rgba(220,200,160,' + (.4 + .3 * Math.sin(world.time * 40)) + ')';
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.whirlRadius + Math.sin(world.time * 30) * 5, 0, TAU); ctx.stroke();
+  if (p.elbowTime > 0) {
+    const pr = 1 - p.elbowTime / .2;
+    ctx.strokeStyle = 'rgba(255,228,170,' + ((1 - pr) * .8).toFixed(3) + ')';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 26 + pr * 42, p.facing - 1.15, p.facing + 1.15); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 18 + pr * 30, p.facing - .6, p.facing + .6); ctx.stroke();
   }
 
   if (p.dashTime > 0) {
@@ -823,21 +829,21 @@ function draw() {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.facing);
-  if (p.attackAnim > 0) {
-    const prog = 1 - p.attackAnim / .18;
-    ctx.strokeStyle = 'rgba(230,215,180,.75)';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.arc(0, 0, 62, p.attackDir - 1.2 + prog * 2.4 - 1.2, p.attackDir - 1.2 + prog * 2.4, p.attackDir);
-    ctx.stroke();
-  }
-  ctx.rotate(Math.PI / 4);
-  ctx.strokeStyle = '#c9b8d8'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(32, -32); ctx.stroke();
-  ctx.strokeStyle = 'rgba(150,90,220,.5)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(14, -14); ctx.lineTo(32, -32); ctx.stroke();
-  ctx.strokeStyle = '#6a4a20'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(8, -8); ctx.lineTo(3, -3); ctx.stroke();
+  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / .18) * Math.PI) * 18 : 0;
+  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(34 + ext, 5); ctx.stroke();
+  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-4, 6.5); ctx.lineTo(34 + ext, 6.5); ctx.stroke();
+  ctx.fillStyle = '#8a6a30';
+  ctx.fillRect(30 + ext, 1.5, 3.5, 7);
+  ctx.fillStyle = '#c2cee0';
+  ctx.beginPath();
+  ctx.moveTo(33.5 + ext, 0);
+  ctx.lineTo(45 + ext, 5);
+  ctx.lineTo(33.5 + ext, 10);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,90,220,.55)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(36 + ext, 1.5); ctx.lineTo(43 + ext, 4.5); ctx.stroke();
   ctx.restore();
 
   const sway = Math.sin(world.time * 9) * 1.6;
