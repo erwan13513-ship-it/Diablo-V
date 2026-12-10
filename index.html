@@ -187,7 +187,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.16.0';
+const GAME_VERSION = '1.17.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -322,6 +322,14 @@ const BOONS = [
   { id:'crimson',god:'Ruée écarlate',    name:'La ruée blesse',         desc:'Traversez vos ennemis en les lacérant.',          apply:p => p.dashDamage = p.dashDamage > 0 ? p.dashDamage * 1.6 : Math.round(p.damage * .8) },
   { id:'fervor', god:'Élan belliqueux',  name:'+12 % vitesse d\'attaque',desc:'La Fauche s\'abat plus souvent.',                apply:p => p.attackCdMax = Math.max(.12, p.attackCdMax * .88) },
   { id:'hoard',  god:'Trésor oublié',    name:'+60 or',                 desc:'La cupidité est aussi une vertu.',                apply:p => p.gold += 60 },
+  { id:'thorns',  god:'Larmes de fer',      name:'Riposte spectral',         desc:'Les ennemis qui vous touchent sont blessés en retour.',      apply:p => p.thorns += 15 },
+  { id:'ash',     god:'Pacte de cendre',    name:'Seconde vie',              desc:'Une fois par partie, ressuscitez avec la moitié de vos PV.', apply:p => p.revives += 1 },
+  { id:'greed',   god:'Vertu d’or',         name:'+40 % d’or amassé',        desc:'Les trésors des cryptes vous appartiennent.',                apply:p => p.goldMult *= 1.4 },
+  { id:'magnet',  god:'Appel des trésors',  name:'Orbes attirés',            desc:'Les orbes volent vers vous de beaucoup plus loin.',          apply:p => p.magnetR = 260 },
+  { id:'colossus',god:'Lance du colosse',   name:'Jet surhumain',            desc:'Jet de lance : +40 % dégâts, +30 % de portée.',              apply:p => { p.throwMult *= 1.4; p.throwRange *= 1.3; } },
+  { id:'grave',   god:'Froid funèbre',      name:'Aura ralentissante',       desc:'Les ennemis proches se déplacent plus lentement.',           apply:p => p.auraSlow = 1 },
+  { id:'blood',   god:'Pacte de sang',      name:'+35 % dégâts, -20 % PV',   desc:'La puissance a un prix — vos veines le savent.',             apply:p => { p.damage = Math.round(p.damage * 1.35); p.maxHp = Math.max(40, Math.round(p.maxHp * .8)); p.hp = Math.min(p.hp, p.maxHp); } },
+  { id:'spectrum',god:'Foulée du spectre',  name:'+12 % vitesse',            desc:'Marchez comme une ombre sur les dalles.',                    apply:p => p.speed = Math.round(p.speed * 1.12) },
 ];
 
 function newGame() {
@@ -339,6 +347,7 @@ function newGame() {
       mortality: 0,
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
+      thorns: 0, revives: 0, goldMult: 1, magnetR: 130, throwMult: 1, throwRange: 1, auraSlow: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, stepT: 0, boons: []
     },
     enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [], obstacles: [],
@@ -471,7 +480,7 @@ function tryDash() {
   sfx('dash');
 }
 
-function hurtPlayer(dmg) {
+function hurtPlayer(dmg, src) {
   const p = world.player;
   if (p.invuln > 0 || p.dashTime > 0) return;
   dmg *= 1 + .15 * mortalityTier();
@@ -482,7 +491,18 @@ function hurtPlayer(dmg) {
   flashTimer = .12;
   addText(p.x, p.y - 30, '-' + Math.round(dmg), '#ff5a5a', .8, 17);
   sfx('hurt');
+  if (src && p.thorns > 0 && !src.dying)
+    damageEnemy(src, p.thorns, (p.x - src.x) * 2, (p.y - src.y) * 2, false);
   if (p.hp <= 0) {
+    if (p.revives > 0) {
+      p.revives--;
+      p.hp = Math.round(p.maxHp * .5);
+      p.invuln = 2;
+      addText(p.x, p.y - 44, 'LE PACTE TIENT', '#e0a83f', 1.8, 20);
+      addParticles(p.x, p.y, '#e8b923', 26, 260);
+      sfx('level');
+      return;
+    }
     p.hp = 0;
     state = 'dead';
     showMenu(true);
@@ -587,7 +607,7 @@ function startThrow() {
   p.hasSpear = false;
   const a = p.facing;
   p.attackDir = a; p.attackAnim = .22; p.attackAnimMax = .22;
-  world.projectiles.push({ kind: 'pspear', x: p.x + Math.cos(a) * 22, y: p.y + Math.sin(a) * 22, ang: a, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dist: 0, maxDist: 420, phase: 'out', hit: [], spin: 0, trail: [] });
+  world.projectiles.push({ kind: 'pspear', x: p.x + Math.cos(a) * 22, y: p.y + Math.sin(a) * 22, ang: a, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dist: 0, maxDist: Math.round(420 * p.throwRange), phase: 'out', hit: [], spin: 0, trail: [] });
   addParticles(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 26, '#c9b478', 8, 200);
   sfx('throw');
 }
@@ -722,20 +742,21 @@ function update(dt) {
 
     const d = Math.sqrt(dist2(e.x, e.y, p.x, p.y));
     const ang = Math.atan2(p.y - e.y, p.x - e.x);
+    const sfac = (p.auraSlow > 0 && d < 150) ? .7 : 1;
     e.attackCd = Math.max(0, e.attackCd - dt);
     e.animT += dt;
     if (e.windup > 0) {
       e.windup -= dt;
-      if (e.windup <= 0 && d < e.r + p.r + 26) hurtPlayer(e.dmg);
+      if (e.windup <= 0 && d < e.r + p.r + 26) hurtPlayer(e.dmg, e);
     }
     if ((e.kind === 'brute' || e.boss) && Math.random() < dt * 3.2)
       world.particles.push({ x: e.x + rand(-8, 8), y: e.y + e.r * .5, vx: rand(-10, 10), vy: rand(-8, -2), life: rand(.3, .55), maxLife: .55, color: 'rgba(110,92,66,.45)', r: rand(1.6, 3) });
 
     if (e.kind === 'cultist' || e.boss) {
       const ideal = e.boss ? 260 : 240;
-      if (d > ideal + 40) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
-      else if (d < ideal - 60) { e.x -= Math.cos(ang) * e.speed * .8 * dt; e.y -= Math.sin(ang) * e.speed * .8 * dt; }
-      else { e.x += Math.cos(ang + Math.PI / 2) * e.speed * .6 * dt; e.y += Math.sin(ang + Math.PI / 2) * e.speed * .6 * dt; }
+      if (d > ideal + 40) { e.x += Math.cos(ang) * e.speed * sfac * dt; e.y += Math.sin(ang) * e.speed * sfac * dt; }
+      else if (d < ideal - 60) { e.x -= Math.cos(ang) * e.speed * .8 * sfac * dt; e.y -= Math.sin(ang) * e.speed * .8 * sfac * dt; }
+      else { e.x += Math.cos(ang + Math.PI / 2) * e.speed * .6 * sfac * dt; e.y += Math.sin(ang + Math.PI / 2) * e.speed * .6 * sfac * dt; }
       e.shootCd -= dt;
       if (e.shootCd <= 0 && d < 560) {
         e.shootCd = e.boss ? .9 : rand(1.8, 2.8);
@@ -747,7 +768,7 @@ function update(dt) {
       }
       if (e.boss && d < e.r + p.r + 6 && e.attackCd <= 0 && e.windup <= 0) { e.attackCd = 1; e.windup = .38; }
     } else {
-      if (d > e.r + p.r) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
+      if (d > e.r + p.r) { e.x += Math.cos(ang) * e.speed * sfac * dt; e.y += Math.sin(ang) * e.speed * sfac * dt; }
       if (d < e.r + p.r + 6 && e.attackCd <= 0 && e.windup <= 0) { e.attackCd = .9; e.windup = .34; }
     }
 
@@ -797,7 +818,7 @@ function update(dt) {
         if (dist2(pr.x, pr.y, e.x, e.y) < (e.r + 12) * (e.r + 12)) {
           pr.hit.push(e);
           const isCrit = Math.random() < p.critChance;
-          damageEnemy(e, p.damage * 1.6 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(pr.ang) * 220, Math.sin(pr.ang) * 220, isCrit);
+          damageEnemy(e, p.damage * 1.6 * p.throwMult * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(pr.ang) * 220, Math.sin(pr.ang) * 220, isCrit);
           addParticles(pr.x, pr.y, '#ffd24a', 6, 160);
         }
       }
@@ -853,13 +874,13 @@ function update(dt) {
     pk.life -= dt; pk.t += dt * 4;
     if (pk.life <= 0) { world.pickups.splice(i, 1); continue; }
     const d2 = dist2(pk.x, pk.y, p.x, p.y);
-    if (d2 < 130 * 130) {
+    if (d2 < p.magnetR * p.magnetR) {
       const d = Math.sqrt(d2) || 1;
       pk.x += (p.x - pk.x) / d * 320 * dt;
       pk.y += (p.y - pk.y) / d * 320 * dt;
     }
     if (d2 < (p.r + pk.r) * (p.r + pk.r)) {
-      if (pk.type === 'gold') { p.gold += pk.value; sfx('coin'); }
+      if (pk.type === 'gold') { p.gold += Math.round(pk.value * p.goldMult); sfx('coin'); }
       else if (pk.type === 'xp') { gainXp(pk.value); sfx('coin'); }
       else if (pk.type === 'heal') {
         p.hp = Math.min(p.maxHp, p.hp + pk.value);
@@ -1810,13 +1831,29 @@ function drawHud(p) {
   ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, orbR + 24, CH - orbR - 20);
   ctx.fillText(Math.floor(p.mana) + ' / ' + p.maxMana, CW - orbR - 24, CH - orbR - 20);
 
-  const barW = Math.min(420, CW * .4), barH = 10, bx = CW / 2 - barW / 2, by = CH - 34;
-  ctx.fillStyle = 'rgba(0,0,0,.7)';
-  ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
-  ctx.fillStyle = '#4a3a14';
-  ctx.fillRect(bx, by, barW, barH);
-  ctx.fillStyle = '#c9a028';
-  ctx.fillRect(bx, by, barW * clamp(p.xp / p.xpNext, 0, 1), barH);
+  const segs = 12, barH = 12;
+  const bw = Math.min(420, Math.floor(CW * .4 / segs) * segs), bx = Math.round(CW / 2 - bw / 2), by = CH - 36;
+  const segW = bw / segs;
+  ctx.fillStyle = 'rgba(0,0,0,.75)';
+  ctx.fillRect(bx - 3, by - 3, bw + 6, barH + 6);
+  ctx.fillStyle = '#6a4a1e';
+  ctx.fillRect(bx - 1, by - 1, bw + 2, barH + 2);
+  ctx.fillStyle = '#241a08';
+  ctx.fillRect(bx, by, bw, barH);
+  const filled = Math.round(clamp(p.xp / p.xpNext, 0, 1) * segs);
+  for (let s = 0; s < filled; s++) {
+    const sx = bx + Math.round(s * segW) + 1, sw = Math.round(segW) - 2;
+    ctx.fillStyle = '#c9a028';
+    ctx.fillRect(sx, by + 1, sw, barH - 2);
+    ctx.fillStyle = '#f0d060';
+    ctx.fillRect(sx, by + 1, sw, 2);
+    ctx.fillStyle = '#8a6a10';
+    ctx.fillRect(sx, by + barH - 3, sw, 2);
+  }
+  for (let s = 1; s < segs; s++) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(bx + Math.round(s * segW) - 1, by, 2, barH);
+  }
 
   const mw = Math.min(300, CW * .36), mx = CW / 2 - mw / 2, my = 12;
   ctx.fillStyle = 'rgba(0,0,0,.6)';
