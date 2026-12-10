@@ -48,6 +48,11 @@
     border-radius:8px; padding:14px 18px; margin-top:14px; }
   .infoBox p { margin:.35em 0; color:#b9a888; font-size:.95em; line-height:1.5; }
   .infoBox .infoTitle { color:#e0a83f; font-weight:bold; letter-spacing:.05em; }
+  #rotateHint { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    background:rgba(5,3,2,.96); color:#d8c9a3; font-family:'Courier New', ui-monospace, monospace; text-align:center; padding:20px; }
+  #rotateHint svg { width:64px; height:64px; animation:rotPhone 2.2s ease-in-out infinite; }
+  #rotateHint p { font-size:1.05em; letter-spacing:.05em; }
+  @keyframes rotPhone { 0%, 20% { transform:rotate(0deg); } 60%, 100% { transform:rotate(90deg); } }
   #updateBar { position:fixed; top:0; left:0; right:0; z-index:30; padding:10px 14px; text-align:center;
     background:#7a3b0a; color:#ffe9b0; font-family:'Courier New', ui-monospace, monospace; font-size:14px; cursor:pointer; }
   .hidden { display:none !important; }
@@ -130,6 +135,12 @@
   <h2>Pause</h2>
   <p class="psub">La crypte retient son souffle…</p>
   <button id="resumeBtn">Reprendre le jeu</button>
+  <div><button id="fsBtn" class="ghostbtn">Plein écran</button></div>
+</div>
+
+<div id="rotateHint" class="hidden">
+  <svg viewBox="0 0 24 24" shape-rendering="crispEdges" fill="#c9973f"><rect x="8" y="3" width="8" height="18"/><rect x="9" y="4" width="6" height="14" fill="#2a1608"/><rect x="10" y="19" width="4" height="1" fill="#2a1608"/></svg>
+  <p>Tourne ton téléphone — le jeu se joue en paysage</p>
 </div>
 
 <div id="rewardOverlay" class="hidden">
@@ -176,7 +187,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.15.0';
+const GAME_VERSION = '1.16.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -191,6 +202,8 @@ function resize() {
   canvas.width = W; canvas.height = H;
   canvas.style.width = CW + 'px'; canvas.style.height = CH + 'px';
   ctx.imageSmoothingEnabled = false;
+  const rh = document.getElementById('rotateHint');
+  if (rh) rh.classList.toggle('hidden', !(isTouch && CH > CW));
 }
 window.addEventListener('resize', resize); resize();
 
@@ -908,8 +921,8 @@ function update(dt) {
     showRewards();
   }
 
-  world.camX = p.x;
-  world.camY = p.y;
+  world.camX = ARENA > CW ? clamp(p.x, CW / 2, ARENA - CW / 2) : ARENA / 2;
+  world.camY = ARENA > CH ? clamp(p.y, CH / 2, ARENA - CH / 2) : ARENA / 2;
 }
 
 let floorPattern = null;
@@ -1001,10 +1014,20 @@ function drawWalls() {
   gL.addColorStop(0, '#0a0705'); gL.addColorStop(1, '#291d12');
   ctx.fillStyle = gL;
   ctx.fillRect(-wh, -wh, wh, ARENA + wh * 2);
+  const gR = ctx.createLinearGradient(ARENA, 0, ARENA + wh, 0);
+  gR.addColorStop(0, '#291d12'); gR.addColorStop(1, '#0a0705');
+  ctx.fillStyle = gR;
+  ctx.fillRect(ARENA, -wh, wh, ARENA + wh * 2);
+  const gB = ctx.createLinearGradient(0, ARENA, 0, ARENA + wh);
+  gB.addColorStop(0, '#2e2115'); gB.addColorStop(1, '#0d0906');
+  ctx.fillStyle = gB;
+  ctx.fillRect(-wh, ARENA, ARENA + wh * 2, wh);
   ctx.fillStyle = 'rgba(0,0,0,.35)';
   for (let s = 0; s < ARENA + wh * 2; s += 64) {
     ctx.fillRect(-wh + s, -wh, 3, wh);
     ctx.fillRect(-wh, -wh + s, wh, 3);
+    ctx.fillRect(ARENA, -wh + s, wh, 3);
+    ctx.fillRect(-wh + s, ARENA, 3, wh);
   }
   ctx.strokeStyle = 'rgba(201,151,63,.16)';
   ctx.lineWidth = 2;
@@ -1855,6 +1878,7 @@ function resumeGame() {
 }
 document.getElementById('btnPause').addEventListener('pointerdown', e => { e.preventDefault(); pauseGame(); });
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+document.getElementById('fsBtn').addEventListener('click', goFullscreen);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
 function showMenu(death) {
@@ -1870,8 +1894,19 @@ function showMenu(death) {
   document.getElementById('menuScreen').classList.remove('hidden');
   document.getElementById('overlay').classList.remove('hidden');
 }
+function goFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { try { const r = req.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  }
+  if (screen.orientation && screen.orientation.lock) {
+    try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+  }
+}
 function startGame() {
   document.getElementById('overlay').classList.add('hidden');
+  goFullscreen();
   newGame();
   state = 'play';
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
