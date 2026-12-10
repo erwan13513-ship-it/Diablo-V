@@ -6,11 +6,11 @@
 <title>Diablo V — Sanctuaire des Ombres</title>
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0a0806; touch-action:none; overscroll-behavior:none; }
-  canvas { display:block; touch-action:none; }
+  canvas { display:block; touch-action:none; image-rendering:pixelated; image-rendering:crisp-edges; }
   #overlay, #rewardOverlay {
     position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     background:radial-gradient(ellipse at center, rgba(30,10,5,.93), rgba(5,3,2,.98)); color:#d8c9a3;
-    font-family:'Times New Roman', Georgia, serif; text-align:center; z-index:10; padding:16px;
+    font-family:'Courier New', ui-monospace, monospace; text-align:center; z-index:10; padding:16px;
   }
   #overlay h1 { font-size:2.6em; margin:0 0 .2em; color:#c9973f; text-shadow:0 0 24px #7a3b0a, 0 2px 2px #000; letter-spacing:.06em; }
   #overlay p { max-width:560px; line-height:1.55; color:#b9a888; }
@@ -91,8 +91,15 @@ if (isTouch) {
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-let W = 0, H = 0;
-function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+let W = 0, H = 0, CW = 0, CH = 0, PIX = 3;
+function resize() {
+  CW = window.innerWidth; CH = window.innerHeight;
+  PIX = Math.min(CW, CH) <= 500 ? 2 : 3;
+  W = Math.ceil(CW / PIX); H = Math.ceil(CH / PIX);
+  canvas.width = W; canvas.height = H;
+  canvas.style.width = CW + 'px'; canvas.style.height = CH + 'px';
+  ctx.imageSmoothingEnabled = false;
+}
 window.addEventListener('resize', resize); resize();
 
 const TAU = Math.PI * 2;
@@ -106,7 +113,7 @@ const touchBtn = { attack: false, whirl: false };
 const joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('mousemove', e => { mouse.x = e.clientX / PIX; mouse.y = e.clientY / PIX; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.left = true; if (e.button === 2) mouse.right = true; });
 window.addEventListener('mouseup', e => { if (e.button === 0) mouse.left = false; if (e.button === 2) mouse.right = false; });
 window.addEventListener('keydown', e => {
@@ -117,7 +124,7 @@ window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 canvas.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
-    if (t.clientX < W * .55 && !joy.active) {
+    if (t.clientX < window.innerWidth * .55 && !joy.active) {
       joy.active = true; joy.id = t.identifier;
       joy.ox = t.clientX; joy.oy = t.clientY; joy.dx = 0; joy.dy = 0;
     }
@@ -643,7 +650,9 @@ function draw() {
   if (!p) return;
   const sx = shake > 0 ? rand(-shake, shake) : 0;
   const sy = shake > 0 ? rand(-shake, shake) : 0;
+  const S = 1 / PIX;
   const ox = W / 2 - world.camX + sx, oy = H / 2 - world.camY + sy;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.save();
   ctx.translate(ox, oy);
 
@@ -806,7 +815,7 @@ function draw() {
   ctx.textAlign = 'center';
   for (const t of world.texts) {
     ctx.globalAlpha = clamp(t.life / t.maxLife, 0, 1);
-    ctx.font = 'bold ' + t.size + 'px Georgia';
+    ctx.font = 'bold ' + t.size + 'px "Courier New", monospace';
     ctx.fillStyle = '#000'; ctx.fillText(t.str, t.x + 1, t.y + 1);
     ctx.fillStyle = t.color; ctx.fillText(t.str, t.x, t.y);
   }
@@ -820,7 +829,8 @@ function draw() {
 
 function drawJoystick() {
   if (!joy.active) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const S = 1 / PIX;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.globalAlpha = .35;
   ctx.strokeStyle = '#c9973f'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 60, 0, TAU); ctx.stroke();
@@ -830,19 +840,22 @@ function drawJoystick() {
 }
 
 function drawVignette() {
-  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
+  const S = 1 / PIX;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  const g = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * .35, CW / 2, CH / 2, Math.max(CW, CH) * .75);
   g.addColorStop(0, 'rgba(0,0,0,0)');
   g.addColorStop(1, 'rgba(0,0,0,.75)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, CW, CH);
   if (flashTimer > 0) {
     ctx.fillStyle = 'rgba(160,20,20,' + flashTimer * 2.2 + ')';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, CW, CH);
   }
 }
 
 function drawHud(p) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const S = 1 / PIX;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
 
   const orbR = isTouch ? 36 : 46;
   const drawOrb = (cx, cy, frac, liquid, glass) => {
@@ -857,42 +870,42 @@ function drawHud(p) {
     ctx.beginPath(); ctx.arc(cx, cy, orbR, 0, TAU); ctx.stroke();
     ctx.restore();
   };
-  drawOrb(orbR + 24, H - orbR - 24, clamp(p.hp / p.maxHp, 0, 1), '#8a1a1a', '#c05050');
-  drawOrb(W - orbR - 24, H - orbR - 24, clamp(p.mana / p.maxMana, 0, 1), '#1a3a8a', '#5080c0');
+  drawOrb(orbR + 24, CH - orbR - 24, clamp(p.hp / p.maxHp, 0, 1), '#8a1a1a', '#c05050');
+  drawOrb(CW - orbR - 24, CH - orbR - 24, clamp(p.mana / p.maxMana, 0, 1), '#1a3a8a', '#5080c0');
 
   ctx.textAlign = 'center';
-  ctx.font = 'bold 13px Georgia';
+  ctx.font = 'bold 13px "Courier New", monospace';
   ctx.fillStyle = '#f0e0c0';
-  ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, orbR + 24, H - orbR - 20);
-  ctx.fillText(Math.floor(p.mana) + ' / ' + p.maxMana, W - orbR - 24, H - orbR - 20);
+  ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, orbR + 24, CH - orbR - 20);
+  ctx.fillText(Math.floor(p.mana) + ' / ' + p.maxMana, CW - orbR - 24, CH - orbR - 20);
 
-  const barW = Math.min(420, W * .4), barH = 10, bx = W / 2 - barW / 2, by = H - 34;
+  const barW = Math.min(420, CW * .4), barH = 10, bx = CW / 2 - barW / 2, by = CH - 34;
   ctx.fillStyle = 'rgba(0,0,0,.7)';
   ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
   ctx.fillStyle = '#4a3a14';
   ctx.fillRect(bx, by, barW, barH);
   ctx.fillStyle = '#c9a028';
   ctx.fillRect(bx, by, barW * clamp(p.xp / p.xpNext, 0, 1), barH);
-  ctx.font = 'bold 13px Georgia';
+  ctx.font = 'bold 13px "Courier New", monospace';
   ctx.fillStyle = '#e8d5a8';
-  ctx.fillText('Niv. ' + p.level + '  •  ' + WEAPON + '  •  Or : ' + p.gold + '  •  ' + p.boons.length + ' bénédictions', W / 2, by - 8);
+  ctx.fillText('Niv. ' + p.level + '  •  ' + WEAPON + '  •  Or : ' + p.gold + '  •  ' + p.boons.length + ' bénédictions', CW / 2, by - 8);
 
   ctx.textAlign = 'left';
-  ctx.font = 'bold 17px Georgia';
+  ctx.font = 'bold 17px "Courier New", monospace';
   ctx.fillStyle = '#c9973f';
   ctx.fillText('Chambre ' + world.chamber, 20, 34);
   const remaining = world.enemies.filter(e => !e.dying).length + world.spawnQueue;
-  ctx.font = '13px Georgia';
+  ctx.font = '13px "Courier New", monospace';
   ctx.fillStyle = '#8a6f4a';
   ctx.fillText('Ennemis : ' + remaining, 20, 54);
 
   const boss = world.enemies.find(e => e.boss && !e.dying);
   if (boss) {
-    const bw = Math.min(500, W * .5), bxx = W / 2 - bw / 2;
+    const bw = Math.min(500, CW * .5), bxx = CW / 2 - bw / 2;
     ctx.textAlign = 'center';
-    ctx.font = 'bold 15px Georgia';
+    ctx.font = 'bold 15px "Courier New", monospace';
     ctx.fillStyle = '#e05050';
-    ctx.fillText(boss.name, W / 2, 42);
+    ctx.fillText(boss.name, CW / 2, 42);
     ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(bxx - 2, 48, bw + 4, 14);
     ctx.fillStyle = '#701818'; ctx.fillRect(bxx, 50, bw, 10);
     ctx.fillStyle = '#d03020'; ctx.fillRect(bxx, 50, bw * clamp(boss.hp / boss.maxHp, 0, 1), 10);
