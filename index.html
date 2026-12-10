@@ -196,7 +196,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.21.1';
+const GAME_VERSION = '1.21.2';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -1724,7 +1724,7 @@ function draw() {
     if (p.harvestT > 0) {
       const pr = 1 - p.harvestT / .55;
       const ha = p.harvestDir + pr * TAU * 2;
-      renderScythe({ x: p.x, y: p.y - jumpY }, ha, 7, 1, 1.5);
+      renderScythe({ x: p.x, y: p.y - jumpY }, ha, 8, 1, 2.2);
       ctx.strokeStyle = 'rgba(225,230,240,' + ((1 - pr) * .35).toFixed(2) + ')';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(p.x, p.y - jumpY, 110, ha - 1.2, ha + .2); ctx.stroke();
@@ -1732,7 +1732,7 @@ function draw() {
       const pr = attackPr = 1 - p.attackAnim / p.attackAnimMax;
       const q = pr * pr;
       if (p.combo === 3) {
-        renderScythe(p, p.attackDir - 1.55 + q * 3, 6, 1, 1.6);
+        renderScythe(p, p.attackDir - 1.55 + q * 3, 7, 1, 2.4);
         if (pr > .5) {
           const rr = (pr - .5) / .5;
           ctx.strokeStyle = 'rgba(201,160,40,' + ((1 - rr) * .55).toFixed(2) + ')';
@@ -1742,7 +1742,7 @@ function draw() {
       } else {
         const sdir = p.combo === 2 ? -1 : 1;
         const swa = p.attackDir + sdir * (1.2 - q * 2.1);
-        renderScythe(p, swa, 5 + q * 5, 1, 1.45);
+        renderScythe(p, swa, 6 + q * 4, 1, 2.1);
         ctx.strokeStyle = 'rgba(225,230,240,' + ((1 - q) * .4).toFixed(2) + ')';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -1750,14 +1750,14 @@ function draw() {
         ctx.stroke();
       }
     } else {
-      renderScythe(p, p.facing, 0, 1);
+      renderScythe(p, p.facing, 0, 1, 1.25);
     }
     if (p.sweepAnim > 0) {
       const pr = 1 - p.sweepAnim / .32;
       const a1 = p.attackDir + 1.25 - pr * 2.5;
       const a2 = p.attackDir + Math.PI - 1.25 + pr * 2.5;
-      renderScythe(p, a1, 6, 1, 1.5);
-      renderScythe(p, a2, 6, .85, 1.5);
+      renderScythe(p, a1, 7, 1, 2.2);
+      renderScythe(p, a2, 7, .85, 2.2);
       ctx.strokeStyle = 'rgba(230,235,245,' + ((1 - pr) * .35).toFixed(2) + ')';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(p.x, p.y, 118, a1 - .8, a1 + .8); ctx.stroke();
