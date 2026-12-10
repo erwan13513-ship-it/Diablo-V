@@ -93,7 +93,8 @@
   #btnAttack { right:24px;  bottom:110px; width:92px; height:92px; font-size:40px; }
   #btnElbow  { right:130px; bottom:60px;  width:70px; height:70px; }
   #btnDash   { right:36px;  bottom:225px; width:70px; height:70px; }
-  #btnDash.cd { opacity:.35; }
+  #btnThrow  { right:130px; bottom:170px; width:70px; height:70px; }
+  #btnDash.cd, #btnThrow.cd { opacity:.35; }
   .hud {
     position:fixed; z-index:4; pointer-events:none; color:#e8d5a8;
     font-family:'Courier New', ui-monospace, monospace; font-weight:bold;
@@ -119,6 +120,7 @@
   <div class="tbtn" id="btnAttack"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="4" width="2" height="1"/><rect x="11" y="3" width="2" height="1"/><rect x="12" y="2" width="1" height="1"/></svg></div>
   <div class="tbtn" id="btnElbow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/></svg></div>
   <div class="tbtn" id="btnDash"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/></svg></div>
+  <div class="tbtn" id="btnThrow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="1" y="6" width="3" height="1"/><rect x="2" y="10" width="3" height="1"/></svg></div>
 </div>
 
 <div id="btnPause"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="3" y="2" width="3" height="12"/><rect x="10" y="2" width="3" height="12"/></svg></div>
@@ -152,6 +154,7 @@
     <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="7" y="1" width="2" height="4"/><rect x="7" y="11" width="2" height="4"/><rect x="1" y="7" width="4" height="2"/><rect x="11" y="7" width="4" height="2"/><rect x="7" y="7" width="2" height="2"/></svg><p><b>Se déplacer</b> — joystick (gauche de l'écran) ou ZQSD</p></div>
     <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="4" width="2" height="1"/><rect x="11" y="3" width="2" height="1"/><rect x="12" y="2" width="1" height="1"/></svg><p><b>Estoc</b> — enchaîne 3 coups, le 3e frappe en éventail</p></div>
     <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/></svg><p><b>Balayage</b> — tour complet autour de toi (mana)</p></div>
+    <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="1" y="6" width="3" height="1"/><rect x="2" y="10" width="3" height="1"/></svg><p><b>Jet de lance</b> — transperce et revient en boomerang (mana)</p></div>
     <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/></svg><p><b>Ruée</b> — esquive éclair, invulnérable un instant</p></div>
     <div><button id="tutoStartBtn">C'est parti</button></div>
     <div><button id="tutoBackBtn" class="ghostbtn">Retour</button></div>
@@ -172,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.5.0';
+const GAME_VERSION = '1.6.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -197,7 +200,7 @@ const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx 
 
 const keys = {};
 const mouse = { x: 0, y: 0, left: false, right: false };
-const touchBtn = { attack: false, sweep: false };
+const touchBtn = { attack: false, sweep: false, throw: false };
 const joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -252,6 +255,7 @@ function bindBtn(id, down, up) {
 bindBtn('btnAttack', () => touchBtn.attack = true, () => touchBtn.attack = false);
 bindBtn('btnElbow', () => touchBtn.sweep = true, () => touchBtn.sweep = false);
 bindBtn('btnDash', () => tryDash());
+bindBtn('btnThrow', () => touchBtn.throw = true, () => touchBtn.throw = false);
 
 let audioCtx = null;
 function sfx(type) {
@@ -269,6 +273,8 @@ function sfx(type) {
       die:  [160, 40,  'sawtooth',  .30, .18],
       whirl:[190, 70,  'sawtooth',  .16, .12],
       dash: [520, 200, 'triangle',  .12, .08],
+      throw:[760, 240, 'sawtooth',  .16, .10],
+      catch:[300, 720, 'triangle',  .14, .10],
       heal: [390, 660, 'triangle',  .22, .10],
       boon: [330, 990, 'triangle',  .45, .18],
     }[type] || [200, 100, 'square', .1, .1];
@@ -315,6 +321,7 @@ function newGame() {
       gold: 0, facing: 0, critChance: .15, lifeOnKill: 0,
       attackCd: 0, attackCdMax: .3, attackAnim: 0, attackDir: 0,
       sweepCd: 0, sweepCdMax: .9, spinTime: 0, spinDur: .35, sweepMult: 1,
+      throwCd: 0, throwCdMax: 2.2, hasSpear: true,
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, boons: []
@@ -494,7 +501,7 @@ function aimAngle() {
 
 function playerAttack() {
   const p = world.player;
-  if (p.attackCd > 0 || p.spinTime > 0) return;
+  if (p.attackCd > 0 || p.spinTime > 0 || !p.hasSpear) return;
   const stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
   p.attackDir = aimAngle();
   p.combo = stage;
@@ -539,9 +546,22 @@ function playerAttack() {
   if (hitAny) shake = Math.min(10, shake + 3);
 }
 
+function startThrow() {
+  const p = world.player;
+  if (!p.hasSpear || p.throwCd > 0 || p.mana < 20) return;
+  p.mana -= 20;
+  p.throwCd = p.throwCdMax;
+  p.hasSpear = false;
+  const a = p.facing;
+  p.attackDir = a; p.attackAnim = .22; p.attackAnimMax = .22;
+  world.projectiles.push({ kind: 'pspear', x: p.x + Math.cos(a) * 22, y: p.y + Math.sin(a) * 22, ang: a, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dist: 0, maxDist: 420, phase: 'out', hit: [], spin: 0 });
+  addParticles(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 26, '#c9b478', 8, 200);
+  sfx('throw');
+}
+
 function startSweep() {
   const p = world.player;
-  if (p.spinTime > 0 || p.sweepCd > 0 || p.mana < 15) return;
+  if (p.spinTime > 0 || p.sweepCd > 0 || p.mana < 15 || !p.hasSpear) return;
   p.mana -= 15;
   p.spinTime = p.spinDur; p.sweepCd = p.sweepCdMax;
   for (const e of world.enemies) {
@@ -604,10 +624,12 @@ function update(dt) {
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.sweepCd = Math.max(0, p.sweepCd - dt);
   p.spinTime = Math.max(0, p.spinTime - dt);
+  p.throwCd = Math.max(0, p.throwCd - dt);
   p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen);
 
   const mv = moveInput();
   document.getElementById('btnDash').classList.toggle('cd', p.dashCd > 0);
+  document.getElementById('btnThrow').classList.toggle('cd', !p.hasSpear || p.throwCd > 0);
 
   let spd = p.speed;
   if (p.spinTime > 0) spd *= .35;
@@ -635,6 +657,7 @@ function update(dt) {
   if (mouse.left || touchBtn.attack) playerAttack();
   if (mouse.right || keys.Space || touchBtn.sweep) startSweep();
   if ((keys.ShiftLeft || keys.ShiftRight) && p.dashCd <= 0) tryDash();
+  if (keys.KeyE || touchBtn.throw) startThrow();
 
   for (let i = world.enemies.length - 1; i >= 0; i--) {
     const e = world.enemies[i];
@@ -687,6 +710,7 @@ function update(dt) {
 
   for (let i = world.projectiles.length - 1; i >= 0; i--) {
     const pr = world.projectiles[i];
+    if (pr.kind === 'pspear') continue;
     pr.x += pr.vx * dt; pr.y += pr.vy * dt;
     pr.life -= dt;
     let dead = pr.life <= 0 || pr.x < 0 || pr.y < 0 || pr.x > ARENA || pr.y > ARENA;
@@ -695,6 +719,45 @@ function update(dt) {
       dead = true;
     }
     if (dead) { addParticles(pr.x, pr.y, pr.color, 6, 120); world.projectiles.splice(i, 1); }
+  }
+
+  for (let i = world.projectiles.length - 1; i >= 0; i--) {
+    const pr = world.projectiles[i];
+    if (pr.kind !== 'pspear') continue;
+    if (pr.phase === 'out') {
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+      pr.dist += 640 * dt; pr.spin += dt * 14;
+      for (const e of world.enemies) {
+        if (e.dying || pr.hit.indexOf(e) !== -1) continue;
+        if (dist2(pr.x, pr.y, e.x, e.y) < (e.r + 12) * (e.r + 12)) {
+          pr.hit.push(e);
+          const isCrit = Math.random() < p.critChance;
+          damageEnemy(e, p.damage * 1.6 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(pr.ang) * 220, Math.sin(pr.ang) * 220, isCrit);
+          addParticles(pr.x, pr.y, '#ffd24a', 6, 160);
+        }
+      }
+      if (pr.dist >= pr.maxDist || pr.x < 24 || pr.y < 24 || pr.x > ARENA - 24 || pr.y > ARENA - 24) {
+        pr.phase = 'back'; pr.hit = [];
+      }
+    } else {
+      const dx = p.x - pr.x, dy = p.y - pr.y, d = Math.hypot(dx, dy) || 1;
+      pr.x += dx / d * 780 * dt; pr.y += dy / d * 780 * dt;
+      pr.spin += dt * 20;
+      for (const e of world.enemies) {
+        if (e.dying || pr.hit.indexOf(e) !== -1) continue;
+        if (dist2(pr.x, pr.y, e.x, e.y) < (e.r + 12) * (e.r + 12)) {
+          pr.hit.push(e);
+          damageEnemy(e, p.damage * 1.2 * rand(.9, 1.1), dx / d * 160, dy / d * 160, Math.random() < p.critChance);
+        }
+      }
+      if (d < 28) {
+        world.projectiles.splice(i, 1);
+        p.hasSpear = true;
+        addParticles(p.x, p.y, '#c9b478', 10, 180);
+        sfx('catch');
+        shake = Math.min(8, shake + 2);
+      }
+    }
   }
 
   for (let i = world.pickups.length - 1; i >= 0; i--) {
@@ -998,6 +1061,17 @@ function draw() {
   }
 
   for (const pr of world.projectiles) {
+    if (pr.kind === 'pspear') {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      ctx.rotate(pr.spin);
+      ctx.strokeStyle = 'rgba(201,151,63,.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-38, 6); ctx.lineTo(-12, 6); ctx.stroke();
+      renderSpear({ x: 0, y: 0 }, 0, 6, 1);
+      ctx.restore();
+      continue;
+    }
     const grad = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, pr.r * 2.5);
     grad.addColorStop(0, pr.color); grad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = grad;
@@ -1123,7 +1197,7 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,228,170,' + ((1 - pr) * .4).toFixed(3) + ')';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, 88, 0, TAU); ctx.stroke();
-  } else {
+  } else if (p.hasSpear) {
     renderSpear(p, p.facing, spearExt, 1);
   }
   if (p.sweepAnim > 0) {
