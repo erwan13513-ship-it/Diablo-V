@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.10.0';
+const GAME_VERSION = '1.11.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -456,7 +456,7 @@ function hurtPlayer(dmg) {
   const p = world.player;
   if (p.invuln > 0 || p.dashTime > 0) return;
   dmg *= 1 + .15 * mortalityTier();
-  p.mortality = Math.max(0, p.mortality - 8);
+  p.mortality = Math.max(0, p.mortality - 5);
   p.hp -= dmg;
   p.invuln = .5; p.hurtAnim = .3;
   shake = Math.min(14, shake + 7);
@@ -640,7 +640,7 @@ function update(dt) {
   p.sweepCd = Math.max(0, p.sweepCd - dt);
   p.spinTime = Math.max(0, p.spinTime - dt);
   p.throwCd = Math.max(0, p.throwCd - dt);
-  p.mortality = Math.max(0, p.mortality - dt * .6);
+  if (p.mortality < 100) p.mortality = Math.max(0, p.mortality - dt * .6);
   p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen * (mortalityTier() >= 3 ? 1.6 : 1));
 
   const mv = moveInput();
