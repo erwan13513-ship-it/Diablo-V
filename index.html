@@ -187,7 +187,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.17.0';
+const GAME_VERSION = '1.18.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -330,6 +330,11 @@ const BOONS = [
   { id:'grave',   god:'Froid funèbre',      name:'Aura ralentissante',       desc:'Les ennemis proches se déplacent plus lentement.',           apply:p => p.auraSlow = 1 },
   { id:'blood',   god:'Pacte de sang',      name:'+35 % dégâts, -20 % PV',   desc:'La puissance a un prix — vos veines le savent.',             apply:p => { p.damage = Math.round(p.damage * 1.35); p.maxHp = Math.max(40, Math.round(p.maxHp * .8)); p.hp = Math.min(p.hp, p.maxHp); } },
   { id:'spectrum',god:'Foulée du spectre',  name:'+12 % vitesse',            desc:'Marchez comme une ombre sur les dalles.',                    apply:p => p.speed = Math.round(p.speed * 1.12) },
+  { id:'ichor',  god:'Sang d’ichor',        name:'Mortalité +50 % plus vite',   desc:'Chaque victime nourrit davantage la jauge de Mortalité.',       apply:p => p.mortalityGain *= 1.5 },
+  { id:'veins',  god:'Veines obstinées',    name:'Sang qui s’accroche',         desc:'Les coups reçus font baisser la Mortalité moitié moins.',       apply:p => p.mortalityLoss *= .5 },
+  { id:'still',  god:'Sang qui dort',       name:'Décroissance ralentie',       desc:'La Mortalité redescend deux fois moins vite avec le temps.',    apply:p => p.decayMult *= .5 },
+  { id:'martyr', god:'Couronne de martyre', name:'Régénération au maximum',     desc:'À Mortalité maximale, vous régénérez 2 PV par seconde.',        apply:p => p.martyrHeal = 1 },
+  { id:'eclipse',god:'Éclipse de sang',     name:'Paliers renforcés',           desc:'Les bonus de palier de Mortalité sont amplifiés.',              apply:p => p.tierBoost = 1 },
 ];
 
 function newGame() {
@@ -348,6 +353,7 @@ function newGame() {
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       thorns: 0, revives: 0, goldMult: 1, magnetR: 130, throwMult: 1, throwRange: 1, auraSlow: 0,
+      mortalityGain: 1, mortalityLoss: 1, decayMult: 1, martyrHeal: 0, tierBoost: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, stepT: 0, boons: []
     },
     enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [], obstacles: [],
@@ -484,7 +490,7 @@ function hurtPlayer(dmg, src) {
   const p = world.player;
   if (p.invuln > 0 || p.dashTime > 0) return;
   dmg *= 1 + .15 * mortalityTier();
-  p.mortality = Math.max(0, p.mortality - 5);
+  p.mortality = Math.max(0, p.mortality - 5 * p.mortalityLoss);
   p.hp -= dmg;
   p.invuln = .5; p.hurtAnim = .3;
   shake = Math.min(14, shake + 7);
@@ -548,7 +554,7 @@ function mortalityTier() {
 }
 function addMortality(n) {
   const p = world.player;
-  p.mortality = Math.min(100, p.mortality + n);
+  p.mortality = Math.min(100, p.mortality + n * p.mortalityGain);
 }
 
 function playerAttack() {
@@ -572,7 +578,7 @@ function playerAttack() {
       while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
       if (Math.abs(da) > arc) continue;
       const isCrit = Math.random() < p.critChance;
-      damageEnemy(e, p.damage * (mortalityTier() >= 1 ? 1.2 : 1) * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
+      damageEnemy(e, p.damage * (mortalityTier() >= 1 ? (p.tierBoost > 0 ? 1.35 : 1.2) : 1) * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
       hitAny = true;
     }
   } else {
@@ -679,8 +685,9 @@ function update(dt) {
   p.sweepCd = Math.max(0, p.sweepCd - dt);
   p.spinTime = Math.max(0, p.spinTime - dt);
   p.throwCd = Math.max(0, p.throwCd - dt);
-  if (p.mortality < 100) p.mortality = Math.max(0, p.mortality - dt * .6);
+  if (p.mortality < 100) p.mortality = Math.max(0, p.mortality - dt * .6 * p.decayMult);
   p.mana = Math.min(p.maxMana, p.mana + dt * p.manaRegen * (mortalityTier() >= 3 ? 1.6 : 1));
+  if (p.martyrHeal > 0 && p.mortality >= 100) p.hp = Math.min(p.maxHp, p.hp + dt * 2);
 
   const mv = moveInput();
   document.getElementById('btnDash').classList.toggle('cd', p.dashCd > 0);
