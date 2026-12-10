@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.7.0';
+const GAME_VERSION = '1.7.1';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -400,7 +400,7 @@ function damageEnemy(e, dmg, knockX, knockY, isCrit) {
   if (e.hp <= 0 && !e.dying) {
     e.dying = .35;
     world.killCount++;
-    addMortality(e.boss ? 25 : e.elite ? 6 : 3);
+    addMortality((e.boss ? 25 : e.elite ? 6 : 3) * 1.75);
     world.decals.push({ x: e.x + rand(-6, 6), y: e.y + 4, r: e.r * rand(1.1, 1.7), rot: rand(0, TAU), a: rand(.22, .38) });
     if (world.decals.length > 140) world.decals.shift();
     sfx('die');
