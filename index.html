@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.11.0';
+const GAME_VERSION = '1.12.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -325,7 +325,7 @@ function newGame() {
       mortality: 0,
       combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
-      invuln: 0, hurtAnim: 0, moving: false, animT: 0, boons: []
+      invuln: 0, hurtAnim: 0, moving: false, animT: 0, stepT: 0, boons: []
     },
     enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [], obstacles: [],
     chamber: 0, spawnQueue: 0, spawnTimer: 0, bossChamber: false, chamberActive: false,
@@ -397,6 +397,10 @@ function damageEnemy(e, dmg, knockX, knockY, isCrit) {
   e.vx += (knockX || 0); e.vy += (knockY || 0);
   addText(e.x + rand(-8, 8), e.y - e.r - 6, Math.round(dmg) + (isCrit ? ' !' : ''), isCrit ? '#ffd24a' : '#f0e6d2', .8, isCrit ? 19 : 14);
   addParticles(e.x, e.y, e.color, isCrit ? 10 : 5, 160);
+  if (Math.random() < (isCrit ? .7 : .45)) {
+    world.decals.push({ x: e.x + rand(-12, 12), y: e.y + rand(-4, 12), r: rand(3.5, 9), rot: rand(0, TAU), a: rand(.16, .3) });
+    if (world.decals.length > 140) world.decals.shift();
+  }
   sfx(isCrit ? 'crit' : 'hit');
   if (e.hp <= 0 && !e.dying) {
     e.dying = .35;
@@ -568,7 +572,7 @@ function startThrow() {
   p.hasSpear = false;
   const a = p.facing;
   p.attackDir = a; p.attackAnim = .22; p.attackAnimMax = .22;
-  world.projectiles.push({ kind: 'pspear', x: p.x + Math.cos(a) * 22, y: p.y + Math.sin(a) * 22, ang: a, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dist: 0, maxDist: 420, phase: 'out', hit: [], spin: 0 });
+  world.projectiles.push({ kind: 'pspear', x: p.x + Math.cos(a) * 22, y: p.y + Math.sin(a) * 22, ang: a, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dist: 0, maxDist: 420, phase: 'out', hit: [], spin: 0, trail: [] });
   addParticles(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 26, '#c9b478', 8, 200);
   sfx('throw');
 }
@@ -673,6 +677,13 @@ function update(dt) {
   }
   p.moving = (mv.x !== 0 || mv.y !== 0);
   if (p.moving) p.animT += dt; else p.animT = 0;
+  if (p.moving && p.dashTime <= 0) {
+    p.stepT -= dt;
+    if (p.stepT <= 0) {
+      p.stepT = rand(.17, .23);
+      world.particles.push({ x: p.x + rand(-6, 6), y: p.y + 9 + rand(-2, 2), vx: rand(-16, 16), vy: rand(-12, -3), life: rand(.35, .6), maxLife: .6, color: 'rgba(125,104,74,.55)', r: rand(1.4, 2.6) });
+    }
+  } else p.stepT = 0;
 
   p.facing = aimAngle();
 
@@ -754,6 +765,8 @@ function update(dt) {
   for (let i = world.projectiles.length - 1; i >= 0; i--) {
     const pr = world.projectiles[i];
     if (pr.kind !== 'pspear') continue;
+    pr.trail.push({ x: pr.x, y: pr.y, a: pr.spin });
+    if (pr.trail.length > 7) pr.trail.shift();
     if (pr.phase === 'out') {
       pr.x += pr.vx * dt; pr.y += pr.vy * dt;
       pr.dist += 640 * dt; pr.spin += dt * 14;
@@ -843,6 +856,13 @@ function update(dt) {
     if (pa.life <= 0) world.particles.splice(i, 1);
   }
 
+  if (Math.random() < dt * 1.4) {
+    const fountains = world.obstacles.filter(o => o.kind === 'fountain');
+    if (fountains.length) {
+      const ob = fountains[Math.floor(Math.random() * fountains.length)];
+      world.particles.push({ x: ob.x + rand(-9, 9), y: ob.y - rand(26, 42), vx: rand(-5, 5), vy: rand(-13, -7), life: rand(1, 1.8), maxLife: 1.8, color: 'rgba(148,148,158,.22)', r: rand(2.5, 4.5) });
+    }
+  }
   if (world.embers.length < 40 && Math.random() < dt * 9) {
     world.embers.push({
       x: world.camX + rand(-CW * .7, CW * .7), y: world.camY + rand(-CH * .7, CH * .7),
@@ -1261,6 +1281,10 @@ function draw() {
 
   for (const pr of world.projectiles) {
     if (pr.kind === 'pspear') {
+      for (let ti = 0; ti < pr.trail.length; ti++) {
+        const tp = pr.trail[ti];
+        renderSpear({ x: tp.x, y: tp.y }, tp.a, 6, (ti / pr.trail.length) * .16);
+      }
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.rotate(pr.spin);
@@ -1285,8 +1309,10 @@ function draw() {
     ctx.scale(dyingScale, dyingScale);
     if (e.squash > 0) ctx.scale(1 + e.squash * .9, 1 - e.squash * .9);
 
-    ctx.fillStyle = 'rgba(0,0,0,.4)';
-    ctx.beginPath(); ctx.ellipse(0, e.r * .55, e.r * .9, e.r * .38, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    ctx.beginPath(); ctx.ellipse(0, e.r * .55, e.r * 1.25, e.r * .52, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.32)';
+    ctx.beginPath(); ctx.ellipse(0, e.r * .55, e.r * .8, e.r * .34, 0, 0, TAU); ctx.fill();
 
     if (e.elite || e.boss) {
       ctx.strokeStyle = e.boss ? 'rgba(255,60,40,.5)' : 'rgba(200,160,60,.55)';
@@ -1351,8 +1377,10 @@ function draw() {
     ctx.restore();
   }
 
-  ctx.fillStyle = 'rgba(0,0,0,.45)';
-  ctx.beginPath(); ctx.ellipse(p.x, p.y + 11, 14, 5.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 11, 19, 7.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.34)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 11, 12.5, 5, 0, 0, TAU); ctx.fill();
 
   if (p.dashTime > 0) {
     ctx.globalAlpha = .35;
@@ -1426,7 +1454,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(p.x, p.y + 2, 26 + mt * 2.5, 0, TAU); ctx.stroke();
   }
   const sprW = 12 * PIX, sprH = 16 * PIX;
-  const bobY = (p.moving && f % 2 === 1) ? PIX * .4 : 0;
+  const bobY = (p.moving && f % 2 === 1) ? PIX * .4 : (p.moving ? 0 : Math.sin(world.time * 2.2) * PIX * .22);
   const blink = critical && Math.floor(world.time * 6) % 2 === 0;
   const pulse = attackPr >= .3 ? 1.1 : 1;
   const pw = sprW * pulse, ph = sprH * pulse;
@@ -1461,7 +1489,8 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  const lg = ctx.createRadialGradient(p.x, p.y, 120, p.x, p.y, 420);
+  const flick = Math.sin(world.time * 7.3) * 7 + Math.sin(world.time * 13.7) * 4;
+  const lg = ctx.createRadialGradient(p.x, p.y, 118 + flick, p.x, p.y, 415 + flick * 2);
   lg.addColorStop(0, 'rgba(5,3,2,0)');
   lg.addColorStop(.6, 'rgba(5,3,2,.04)');
   lg.addColorStop(1, 'rgba(5,3,2,.24)');
