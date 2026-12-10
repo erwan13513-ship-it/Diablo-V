@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.9.0';
+const GAME_VERSION = '1.10.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -327,7 +327,7 @@ function newGame() {
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, boons: []
     },
-    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [],
+    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [], echoes: [], obstacles: [],
     chamber: 0, spawnQueue: 0, spawnTimer: 0, bossChamber: false, chamberActive: false,
     killCount: 0
   };
@@ -374,6 +374,7 @@ function startChamber() {
   world.spawnQueue = world.bossChamber ? 1 : Math.min(32, 8 + Math.floor(world.chamber * 2.4));
   world.spawnTimer = 0;
   world.decor = makeDecor();
+  world.obstacles = makeObstacles();
   addText(world.player.x, world.player.y - 60, world.bossChamber ? '⚠ CHAMBRE ' + world.chamber + ' — SEIGNEUR' : '— Chambre ' + world.chamber + ' —', world.bossChamber ? '#e05050' : '#c9973f', 1.6, 22);
 }
 
@@ -666,6 +667,10 @@ function update(dt) {
 
   p.x = clamp(p.x + mv.x * spd * dt, p.r, ARENA - p.r);
   p.y = clamp(p.y + mv.y * spd * dt, p.r, ARENA - p.r);
+  for (const ob of world.obstacles) {
+    const odx = p.x - ob.x, ody = p.y - ob.y, od = Math.hypot(odx, ody), omin = ob.r + p.r;
+    if (od < omin && od > 0) { p.x = ob.x + odx / od * omin; p.y = ob.y + ody / od * omin; }
+  }
   p.moving = (mv.x !== 0 || mv.y !== 0);
   if (p.moving) p.animT += dt; else p.animT = 0;
 
@@ -713,6 +718,10 @@ function update(dt) {
       if (d < e.r + p.r + 6 && e.attackCd <= 0) { e.attackCd = .9; hurtPlayer(e.dmg); }
     }
 
+    for (const ob of world.obstacles) {
+      const odx = e.x - ob.x, ody = e.y - ob.y, od = Math.hypot(odx, ody), omin = ob.r + e.r;
+      if (od < omin && od > 0) { e.x = ob.x + odx / od * omin; e.y = ob.y + ody / od * omin; }
+    }
     for (let j = i - 1; j >= 0; j--) {
       const o = world.enemies[j];
       if (o.dying) continue;
@@ -729,8 +738,12 @@ function update(dt) {
     const pr = world.projectiles[i];
     if (pr.kind === 'pspear') continue;
     pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+    let hitOb = false;
+    for (const ob of world.obstacles) {
+      if (dist2(pr.x, pr.y, ob.x, ob.y) < (ob.r * .75) * (ob.r * .75)) { hitOb = true; break; }
+    }
     pr.life -= dt;
-    let dead = pr.life <= 0 || pr.x < 0 || pr.y < 0 || pr.x > ARENA || pr.y > ARENA;
+    let dead = pr.life <= 0 || hitOb || pr.x < 0 || pr.y < 0 || pr.x > ARENA || pr.y > ARENA;
     if (!dead && dist2(pr.x, pr.y, p.x, p.y) < (pr.r + p.r) * (pr.r + p.r)) {
       hurtPlayer(pr.dmg);
       dead = true;
@@ -753,7 +766,14 @@ function update(dt) {
           addParticles(pr.x, pr.y, '#ffd24a', 6, 160);
         }
       }
-      if (pr.dist >= pr.maxDist || pr.x < 24 || pr.y < 24 || pr.x > ARENA - 24 || pr.y > ARENA - 24) {
+      for (const ob of world.obstacles) {
+        if (dist2(pr.x, pr.y, ob.x, ob.y) < (ob.r * .8) * (ob.r * .8)) {
+          addParticles(pr.x, pr.y, '#c9b478', 6, 160);
+          pr.phase = 'back'; pr.hit = [];
+          break;
+        }
+      }
+      if (pr.phase === 'out' && (pr.dist >= pr.maxDist || pr.x < 24 || pr.y < 24 || pr.x > ARENA - 24 || pr.y > ARENA - 24)) {
         pr.phase = 'back'; pr.hit = [];
       }
     } else {
@@ -926,23 +946,20 @@ function drawPillar(x, y, idx, withBanner) {
   }
   ctx.restore();
 }
-function drawArchitecture() {
+function pillarPositions() {
+  const pos = [];
   const inset = 74, gap = 240, inset2 = 430;
-  let idx = 0;
-  for (let x = gap * .5; x < ARENA - 60; x += gap) {
-    drawPillar(x, inset, idx++, true);
-    drawPillar(x, ARENA - inset, idx++, true);
-  }
-  for (let y = gap; y < ARENA - 60; y += gap) {
-    drawPillar(inset, y, idx++, false);
-    drawPillar(ARENA - inset, y, idx++, false);
-  }
+  for (let x = gap * .5; x < ARENA - 60; x += gap) { pos.push([x, inset]); pos.push([x, ARENA - inset]); }
+  for (let y = gap; y < ARENA - 60; y += gap) { pos.push([inset, y]); pos.push([ARENA - inset, y]); }
   for (let x = gap; x < ARENA - 120; x += gap * 1.5) {
-    drawPillar(x, inset2, idx++, false);
-    drawPillar(x, ARENA - inset2, idx++, false);
-    drawPillar(inset2, x, idx++, false);
-    drawPillar(ARENA - inset2, x, idx++, false);
+    pos.push([x, inset2]); pos.push([x, ARENA - inset2]);
+    pos.push([inset2, x]); pos.push([ARENA - inset2, x]);
   }
+  return pos;
+}
+function drawArchitecture() {
+  let idx = 0;
+  for (const pp of pillarPositions()) drawPillar(pp[0], pp[1], idx++, pp[1] === 74);
 }
 
 function drawWalls() {
@@ -963,6 +980,95 @@ function drawWalls() {
   ctx.strokeStyle = 'rgba(201,151,63,.16)';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, ARENA - 2, ARENA - 2);
+}
+
+let obstacleSprites = null;
+function makeObstacleSprites() {
+  const mk = (w, h, fn) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    fn(c.getContext('2d'));
+    return c;
+  };
+  obstacleSprites = {
+    sarco: mk(80, 56, g => {
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.beginPath(); g.ellipse(40, 50, 36, 6, 0, 0, TAU); g.fill();
+      g.fillStyle = '#241c12';
+      g.fillRect(6, 10, 68, 40);
+      g.fillStyle = '#3c3229';
+      g.fillRect(8, 8, 64, 40);
+      g.fillStyle = '#4e4237';
+      g.fillRect(8, 8, 64, 7);
+      g.fillStyle = '#2a2219';
+      g.fillRect(8, 44, 64, 4);
+      g.fillStyle = '#574a3c';
+      g.fillRect(34, 8, 12, 40);
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(32, 8, 2, 40); g.fillRect(46, 8, 2, 40);
+      g.fillStyle = '#8a6a30';
+      g.fillRect(37, 18, 6, 24); g.fillRect(31, 24, 18, 6);
+      g.fillStyle = '#c9a25a';
+      g.fillRect(38, 19, 2, 22); g.fillRect(32, 25, 16, 2);
+      g.fillStyle = 'rgba(255,220,160,.07)';
+      g.fillRect(8, 8, 64, 2);
+    }),
+    fountain: mk(72, 66, g => {
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.beginPath(); g.ellipse(36, 56, 30, 7, 0, 0, TAU); g.fill();
+      g.fillStyle = '#4e4a42';
+      g.beginPath(); g.ellipse(36, 40, 32, 22, 0, 0, TAU); g.fill();
+      g.fillStyle = '#5c5850';
+      g.beginPath(); g.ellipse(36, 36, 30, 20, 0, 0, TAU); g.fill();
+      g.fillStyle = '#141e1e';
+      g.beginPath(); g.ellipse(36, 38, 22, 13, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1e3232';
+      g.beginPath(); g.ellipse(36, 37, 18, 10, 0, 0, TAU); g.fill();
+      g.fillStyle = '#5a564c';
+      g.fillRect(30, 16, 12, 24);
+      g.fillStyle = '#6a665c';
+      g.fillRect(30, 16, 4, 24);
+      g.fillStyle = '#45413a';
+      g.fillRect(39, 16, 3, 24);
+      g.fillStyle = '#6a665c';
+      g.beginPath(); g.ellipse(36, 14, 12, 5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#45413a';
+      g.beginPath(); g.ellipse(36, 12, 8, 3, 0, 0, TAU); g.fill();
+      g.fillStyle = '#2e4a2e';
+      g.fillRect(12, 44, 3, 2); g.fillRect(58, 46, 3, 2); g.fillRect(20, 50, 2, 2);
+    })
+  };
+}
+function makeObstacles() {
+  if (!obstacleSprites) makeObstacleSprites();
+  const list = [];
+  const pillars = pillarPositions();
+  let tries = 0;
+  while (list.length < 9 && tries++ < 400) {
+    const x = rand(180, ARENA - 180), y = rand(180, ARENA - 180);
+    if (dist2(x, y, ARENA / 2, ARENA / 2) < 340 * 340) continue;
+    let ok = true;
+    for (const o of list) if (dist2(x, y, o.x, o.y) < 210 * 210) { ok = false; break; }
+    if (ok) for (const pp of pillars) if (dist2(x, y, pp[0], pp[1]) < 110 * 110) { ok = false; break; }
+    if (!ok) continue;
+    const kind = Math.random() < .55 ? 'sarco' : 'fountain';
+    list.push({ x, y, kind, r: kind === 'sarco' ? 42 : 34 });
+  }
+  return list;
+}
+function drawObstacles() {
+  if (!obstacleSprites) return;
+  for (const ob of world.obstacles) {
+    const s = obstacleSprites[ob.kind];
+    if (!s) continue;
+    const lean = -(ob.x - world.camX) * .0006;
+    ctx.save();
+    ctx.translate(ob.x, ob.y);
+    ctx.transform(1, 0, lean, 1, 0, 0);
+    ctx.translate(-ob.x, -ob.y);
+    ctx.drawImage(s, Math.round(ob.x - s.width / 2), Math.round(ob.y - s.height + 14));
+    ctx.restore();
+  }
 }
 function makeFloor() {
   const c = document.createElement('canvas');
@@ -1132,6 +1238,7 @@ function draw() {
   ctx.globalAlpha = 1;
 
   drawArchitecture();
+  drawObstacles();
 
   for (const pk of world.pickups) {
     const bob = Math.sin(pk.t) * 3;
