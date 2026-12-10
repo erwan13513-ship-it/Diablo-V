@@ -275,7 +275,7 @@ function newGame() {
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, moving: false, animT: 0, boons: []
     },
-    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [],
+    enemies: [], projectiles: [], pickups: [], particles: [], texts: [], decals: [], embers: [], decor: [],
     chamber: 0, spawnQueue: 0, spawnTimer: 0, bossChamber: false, chamberActive: false,
     killCount: 0
   };
@@ -319,8 +319,9 @@ function startChamber() {
   world.chamber++;
   world.bossChamber = world.chamber % 5 === 0;
   world.chamberActive = true;
-  world.spawnQueue = world.bossChamber ? 1 : Math.min(22, 5 + Math.floor(world.chamber * 1.7));
+  world.spawnQueue = world.bossChamber ? 1 : Math.min(32, 8 + Math.floor(world.chamber * 2.4));
   world.spawnTimer = 0;
+  world.decor = makeDecor();
   addText(world.player.x, world.player.y - 60, world.bossChamber ? '⚠ CHAMBRE ' + world.chamber + ' — SEIGNEUR' : '— Chambre ' + world.chamber + ' —', world.bossChamber ? '#e05050' : '#c9973f', 1.6, 22);
 }
 
@@ -493,6 +494,7 @@ function playerAttack() {
       }
     }
     shake = Math.min(14, shake + 6);
+    addParticles(p.x, p.y, '#ffd24a', 14, 200);
   }
   if (hitAny) shake = Math.min(10, shake + 3);
 }
@@ -510,6 +512,7 @@ function startSweep() {
     }
   }
   shake = Math.min(12, shake + 5);
+  addParticles(p.x, p.y, '#ffd24a', 16, 220);
   sfx('whirl');
 }
 
@@ -707,7 +710,7 @@ function update(dt) {
   if (world.spawnQueue > 0) {
     world.spawnTimer -= dt;
     if (world.spawnTimer <= 0) {
-      world.spawnTimer = .45;
+      world.spawnTimer = .32;
       world.spawnQueue--;
       if (world.bossChamber) spawnEnemy('boss');
       else {
@@ -808,6 +811,87 @@ function makeFloor() {
   floorPattern = ctx.createPattern(c, 'repeat');
 }
 
+let decorSprites = null;
+function makeDecorSprites() {
+  const mk = (w, h, fn) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    fn(c.getContext('2d'));
+    return c;
+  };
+  decorSprites = {
+    skull: mk(9, 8, g => {
+      g.fillStyle = '#cfc4a6';
+      g.fillRect(1, 1, 7, 5); g.fillRect(2, 6, 5, 2);
+      g.fillStyle = '#14100c';
+      g.fillRect(2, 3, 2, 2); g.fillRect(5, 3, 2, 2); g.fillRect(4, 6, 1, 1);
+      g.fillStyle = '#9a8f74';
+      g.fillRect(1, 1, 7, 1);
+    }),
+    bones: mk(14, 6, g => {
+      g.fillStyle = '#cfc4a6';
+      g.fillRect(0, 2, 12, 2);
+      g.fillRect(0, 0, 2, 2); g.fillRect(0, 4, 2, 2);
+      g.fillRect(12, 0, 2, 2); g.fillRect(12, 4, 2, 2);
+      g.fillStyle = '#a89d80';
+      g.fillRect(3, 4, 8, 2);
+    }),
+    pebbles: mk(10, 6, g => {
+      g.fillStyle = '#4a3d2c';
+      g.fillRect(0, 3, 3, 2); g.fillRect(4, 1, 3, 2); g.fillRect(7, 4, 3, 2);
+      g.fillStyle = '#5c4d38';
+      g.fillRect(1, 2, 2, 1); g.fillRect(5, 0, 2, 1);
+    }),
+    crack: mk(18, 10, g => {
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, 8); g.lineTo(5, 5); g.lineTo(9, 6); g.lineTo(13, 2); g.lineTo(18, 0);
+      g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.3)';
+      g.beginPath(); g.moveTo(9, 6); g.lineTo(11, 9); g.stroke();
+    }),
+    urn: mk(9, 12, g => {
+      g.fillStyle = '#7a5230';
+      g.fillRect(3, 0, 3, 2);
+      g.fillRect(1, 2, 7, 8);
+      g.fillRect(2, 10, 5, 2);
+      g.fillStyle = '#5c3c22';
+      g.fillRect(1, 2, 2, 8); g.fillRect(6, 2, 2, 8);
+      g.fillStyle = '#a06a3c';
+      g.fillRect(2, 4, 5, 1);
+    })
+  };
+}
+function makeDecor() {
+  if (!decorSprites) makeDecorSprites();
+  const list = [];
+  const kinds = ['skull', 'bones', 'pebbles', 'crack', 'urn'];
+  for (let i = 0; i < 70; i++) {
+    const x = rand(40, ARENA - 40), y = rand(40, ARENA - 40);
+    if (dist2(x, y, ARENA / 2, ARENA / 2) < 280 * 280) continue;
+    list.push({
+      x, y,
+      kind: kinds[Math.floor(rand(0, kinds.length))],
+      rot: Math.floor(rand(0, 4)) * Math.PI / 2,
+      flip: Math.random() < .5
+    });
+  }
+  return list;
+}
+function drawDecor() {
+  if (!world.decor || !decorSprites) return;
+  for (const it of world.decor) {
+    const s = decorSprites[it.kind];
+    if (!s) continue;
+    ctx.save();
+    ctx.translate(Math.round(it.x), Math.round(it.y));
+    ctx.rotate(it.rot);
+    if (it.flip) ctx.scale(-1, 1);
+    ctx.drawImage(s, -Math.floor(s.width / 2), -Math.floor(s.height / 2));
+    ctx.restore();
+  }
+}
+
 function draw() {
   const p = world ? world.player : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -837,6 +921,8 @@ function draw() {
     ctx.fillStyle = grad;
     ctx.fillRect(gx - 130, gy - 130, 260, 260);
   }
+
+  drawDecor();
 
   for (const d of world.decals) {
     ctx.save();
@@ -968,9 +1054,9 @@ function draw() {
 
   if (p.invuln > 0 && Math.sin(world.time * 60) > 0) ctx.globalAlpha = .5;
 
-  let spearExt = 0, leanX = 0, leanY = 0;
+  let spearExt = 0, leanX = 0, leanY = 0, attackPr = 0;
   if (p.attackAnim > 0 && p.spinTime <= 0) {
-    const pr = 1 - p.attackAnim / p.attackAnimMax;
+    const pr = attackPr = 1 - p.attackAnim / p.attackAnimMax;
     if (pr < .3) {
       spearExt = -7 * (pr / .3);
       leanX = Math.cos(p.attackDir) * -2.5;
@@ -990,7 +1076,10 @@ function draw() {
   }
   if (p.spinTime > 0) {
     const pr = 1 - p.spinTime / p.spinDur;
-    renderSpear(p, p.facing + pr * TAU * 1.5, Math.sin(Math.min(1, pr * 1.3) * Math.PI) * 10, 1);
+    const spinExt = Math.sin(Math.min(1, pr * 1.3) * Math.PI) * 10;
+    renderSpear(p, p.facing + (pr - .2) * TAU * 1.5, spinExt, .18);
+    renderSpear(p, p.facing + (pr - .1) * TAU * 1.5, spinExt, .35);
+    renderSpear(p, p.facing + pr * TAU * 1.5, spinExt, 1);
     ctx.strokeStyle = 'rgba(255,228,170,' + ((1 - pr) * .4).toFixed(3) + ')';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, 88, 0, TAU); ctx.stroke();
@@ -1020,7 +1109,9 @@ function draw() {
   const sprW = 12 * PIX, sprH = 16 * PIX;
   const bobY = (p.moving && f % 2 === 1) ? PIX * .4 : 0;
   const blink = critical && Math.floor(world.time * 6) % 2 === 0;
-  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - sprW / 2 + leanX), Math.round(p.y + 16 - sprH - bobY + leanY));
+  const pulse = attackPr >= .3 ? 1.1 : 1;
+  const pw = sprW * pulse, ph = sprH * pulse;
+  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - pw / 2 + leanX), Math.round(p.y + 16 - ph - bobY + leanY), pw, ph);
   ctx.globalAlpha = 1;
 
   for (const pa of world.particles) {
@@ -1132,20 +1223,23 @@ function renderSpear(p, ang, ext, alpha) {
   ctx.fillStyle = '#6a4a20';
   ctx.fillRect(37 + ext, .5, 4.5, 2);
   ctx.fillRect(37 + ext, 9.5, 4.5, 2);
+  ctx.fillStyle = '#9aa2ae';
+  ctx.fillRect(41 + ext, 3, 5, 4);
   ctx.fillStyle = '#c2cee0';
   ctx.beginPath();
-  ctx.moveTo(41 + ext, -2);
-  ctx.lineTo(58 + ext, 5);
-  ctx.lineTo(41 + ext, 12);
+  ctx.moveTo(45 + ext, .8);
+  ctx.quadraticCurveTo(56 + ext, 2.6, 67 + ext, 5);
+  ctx.quadraticCurveTo(56 + ext, 7.4, 45 + ext, 9.2);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#e8f0fa';
+  ctx.strokeStyle = '#eef4fc'; ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(41 + ext, 2.8);
-  ctx.lineTo(52 + ext, 5);
-  ctx.lineTo(41 + ext, 7.2);
-  ctx.closePath(); ctx.fill();
+  ctx.moveTo(45 + ext, .8);
+  ctx.quadraticCurveTo(56 + ext, 2.6, 67 + ext, 5);
+  ctx.stroke();
+  ctx.strokeStyle = '#525c68'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(46 + ext, 5); ctx.lineTo(61 + ext, 5); ctx.stroke();
   ctx.strokeStyle = 'rgba(150,90,220,.6)'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(44 + ext, 1.8); ctx.lineTo(55 + ext, 5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(48 + ext, 3.4); ctx.lineTo(58 + ext, 5); ctx.stroke();
   ctx.restore();
 }
 
