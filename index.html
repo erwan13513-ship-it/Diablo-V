@@ -47,15 +47,31 @@
   #btnWhirl  { right:130px; bottom:60px;  width:70px; height:70px; }
   #btnDash   { right:36px;  bottom:225px; width:70px; height:70px; }
   #btnDash.cd { opacity:.35; }
+  .hud {
+    position:fixed; z-index:4; pointer-events:none; color:#e8d5a8;
+    font-family:'Courier New', ui-monospace, monospace; font-weight:bold;
+    text-shadow:0 2px 0 #000, 0 0 6px rgba(0,0,0,.9); letter-spacing:.04em;
+  }
+  #hudTop { top:12px; left:14px; white-space:pre; font-size:15px; line-height:1.5; }
+  #hudTop .gold { color:#c9973f; font-size:18px; }
+  #hudInfo { bottom:46px; left:0; right:0; text-align:center; font-size:14px; }
+  #hudBoss { top:12px; left:0; right:0; text-align:center; }
+  #hudBoss .bname { color:#e05050; font-size:15px; margin-bottom:4px; text-shadow:0 2px 0 #000; }
+  #hudBoss .bbar { width:min(500px, 60vw); height:10px; margin:0 auto; background:#701818; border:2px solid rgba(0,0,0,.7); }
+  #hudBoss .bfill { height:100%; background:#d03020; width:100%; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
+<div id="hudTop" class="hud"></div>
+<div id="hudInfo" class="hud"></div>
+<div id="hudBoss" class="hud hidden"><div class="bname"></div><div class="bbar"><div class="bfill"></div></div></div>
+
 <div id="touchUI" class="hidden">
-  <div class="tbtn" id="btnAttack"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2" stroke-linecap="round"><path d="M4 20 L16 8"/><path d="M14 4 L20 4 L20 10"/><path d="M20 4 L16 8"/></svg></div>
-  <div class="tbtn" id="btnElbow"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2.2" stroke-linecap="round"><path d="M5 18 A 11 11 0 0 1 19 6"/><path d="M8 20 A 8.5 8.5 0 0 1 18 10"/></svg></div>
-  <div class="tbtn" id="btnDash"><svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6 L11 12 L5 18"/><path d="M12 6 L18 12 L12 18"/></svg></div>
+  <div class="tbtn" id="btnAttack"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="4" width="2" height="1"/><rect x="11" y="3" width="2" height="1"/><rect x="12" y="2" width="1" height="1"/></svg></div>
+  <div class="tbtn" id="btnElbow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/></svg></div>
+  <div class="tbtn" id="btnDash"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/></svg></div>
 </div>
 
 <div id="rewardOverlay" class="hidden">
@@ -189,6 +205,10 @@ function sfx(type) {
     o.start(t); o.stop(t + cfg[3] + .02);
   } catch (e) {}
 }
+
+const hudTop = document.getElementById('hudTop');
+const hudInfo = document.getElementById('hudInfo');
+const hudBoss = document.getElementById('hudBoss');
 
 let state = 'menu';
 let shake = 0, flashTimer = 0;
@@ -956,15 +976,15 @@ function drawJoystick() {
 function drawFog() {
   const S = 1 / PIX;
   ctx.setTransform(S, 0, 0, S, 0, 0);
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 4; k++) {
     const dir = k % 2 === 0 ? 1 : -1;
-    const fx = ((world.time * (9 + k * 3) * dir + k * 470) % (CW + 520) + CW + 520) % (CW + 520) - 260;
-    const fy = (CH * (.12 + .18 * k)) % CH + Math.sin(world.time * .7 + k * 2) * 24;
-    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 240);
-    g.addColorStop(0, 'rgba(46,38,54,.09)');
+    const fx = ((world.time * (9 + k * 3) * dir + k * 470) % (CW + 400) + CW + 400) % (CW + 400) - 200;
+    const fy = (CH * (.2 + .22 * k)) % CH + Math.sin(world.time * .7 + k * 2) * 24;
+    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 190);
+    g.addColorStop(0, 'rgba(46,38,54,.055)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(fx - 240, fy - 240, 480, 480);
+    ctx.fillRect(fx - 190, fy - 190, 380, 380);
   }
 }
 
@@ -1015,29 +1035,29 @@ function drawHud(p) {
   ctx.fillRect(bx, by, barW, barH);
   ctx.fillStyle = '#c9a028';
   ctx.fillRect(bx, by, barW * clamp(p.xp / p.xpNext, 0, 1), barH);
-  ctx.font = 'bold 13px "Courier New", monospace';
-  ctx.fillStyle = '#e8d5a8';
-  ctx.fillText('Niv. ' + p.level + '  •  ' + WEAPON + '  •  Or : ' + p.gold + '  •  ' + p.boons.length + ' bénédictions', CW / 2, by - 8);
 
-  ctx.textAlign = 'left';
-  ctx.font = 'bold 17px "Courier New", monospace';
-  ctx.fillStyle = '#c9973f';
-  ctx.fillText('Chambre ' + world.chamber, 20, 34);
+
+  updateDomHud(p);
+}
+
+let domCache = { top: '', info: '', boss: null };
+function updateDomHud(p) {
   const remaining = world.enemies.filter(e => !e.dying).length + world.spawnQueue;
-  ctx.font = '13px "Courier New", monospace';
-  ctx.fillStyle = '#8a6f4a';
-  ctx.fillText('Ennemis : ' + remaining, 20, 54);
+  const topHtml = '<span class="gold">Chambre ' + world.chamber + '</span>\nEnnemis : ' + remaining;
+  if (domCache.top !== topHtml) { domCache.top = topHtml; hudTop.innerHTML = topHtml; }
+
+  const info = 'Niv. ' + p.level + ' \u2022 ' + WEAPON + ' \u2022 Or : ' + p.gold + ' \u2022 ' +
+    p.boons.length + (p.boons.length === 1 ? ' b\u00e9n\u00e9diction' : ' b\u00e9n\u00e9dictions');
+  if (domCache.info !== info) { domCache.info = info; hudInfo.textContent = info; }
 
   const boss = world.enemies.find(e => e.boss && !e.dying);
+  if (!!boss !== (domCache.boss !== null)) {
+    domCache.boss = boss || null;
+    hudBoss.classList.toggle('hidden', !boss);
+  }
   if (boss) {
-    const bw = Math.min(500, CW * .5), bxx = CW / 2 - bw / 2;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 15px "Courier New", monospace';
-    ctx.fillStyle = '#e05050';
-    ctx.fillText(boss.name, CW / 2, 42);
-    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(bxx - 2, 48, bw + 4, 14);
-    ctx.fillStyle = '#701818'; ctx.fillRect(bxx, 50, bw, 10);
-    ctx.fillStyle = '#d03020'; ctx.fillRect(bxx, 50, bw * clamp(boss.hp / boss.maxHp, 0, 1), 10);
+    if (domCache.bname !== boss.name) { domCache.bname = boss.name; hudBoss.querySelector('.bname').textContent = boss.name; }
+    hudBoss.querySelector('.bfill').style.width = (clamp(boss.hp / boss.maxHp, 0, 1) * 100).toFixed(1) + '%';
   }
 }
 
