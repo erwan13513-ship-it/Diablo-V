@@ -44,6 +44,10 @@
   .ghostbtn { margin-top:.8em; padding:.5em 1.6em; font-size:.95em; font-family:inherit; cursor:pointer;
     color:#b9a888; background:transparent; border:1px solid rgba(201,151,63,.4); border-radius:6px; touch-action:manipulation; }
   .ghostbtn:hover { color:#e8d5a8; border-color:#c9973f; }
+  #weaponRow { display:flex; gap:10px; margin-top:1.1em; flex-wrap:wrap; justify-content:center; }
+  .wbtn { padding:.5em 1.2em; font-size:.95em; font-family:inherit; cursor:pointer; color:#b9a888;
+    background:transparent; border:1px solid rgba(201,151,63,.4); border-radius:6px; touch-action:manipulation; }
+  .wbtn.sel { color:#f0d060; border-color:#e0a83f; box-shadow:0 0 12px rgba(224,168,63,.35); }
   .infoBox { width:min(430px, 88vw); background:rgba(40,24,10,.35); border:1px solid rgba(201,151,63,.28);
     border-radius:8px; padding:14px 18px; margin-top:14px; }
   .infoBox p { margin:.35em 0; color:#b9a888; font-size:.95em; line-height:1.5; }
@@ -157,6 +161,10 @@
     <h1 id="menuTitle">DIABLO V</h1>
     <div id="menuSub">Sanctuaire des Ombres</div>
     <div id="stats" class="hidden" style="color:#d8c9a3; font-size:1.05em; margin:14px 0 0;"></div>
+    <div id="weaponRow">
+      <button id="wLance" class="wbtn sel">La Fauche des Ombres</button>
+      <button id="wScythe" class="wbtn">La Faux de Moisson</button>
+    </div>
     <div><button id="startBtn">Descendre dans la crypte</button></div>
     <div><button id="tutoBtn" class="ghostbtn">Tutoriel</button></div>
     <div><button id="infoBtn" class="ghostbtn">Informations</button></div>
@@ -176,7 +184,7 @@
     <div class="infoBox">
       <p class="infoTitle">DIABLO V — Sanctuaire des Ombres</p>
       <p>Version <b id="verNum"></b></p>
-      <p>Mini action-RPG façon Hades dans les cryptes de Tristram. Une seule arme, des chambres à purger, des bénédictions à choisir.</p>
+      <p>Mini action-RPG façon Hades dans les cryptes de Tristram. Deux armes au choix, des chambres à purger, des bénédictions à choisir.</p>
       <p>Moteur : HTML5 Canvas. Aucune dépendance, aucune donnée collectée.</p>
     </div>
     <div><button id="infoBackBtn" class="ghostbtn">Retour</button></div>
@@ -187,7 +195,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.19.0';
+const GAME_VERSION = '1.20.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -341,12 +349,13 @@ const BOONS = [
   { id:'tithe',  god:'Dîme de sang',          name:'Mana des victimes',     desc:'Au-dessus de 50 % de Mortalité, chaque victime rend 4 mana.', apply:p => p.manaOnKill = 1 },
 ];
 
-function newGame() {
+function newGame(weapon) {
   world = {
     time: 0,
     camX: ARENA / 2, camY: ARENA / 2,
     player: {
       x: ARENA / 2, y: ARENA / 2, r: 16,
+      weapon: weapon === 'scythe' ? 'scythe' : 'lance',
       hp: 100, maxHp: 100, mana: 60, maxMana: 60, manaRegen: 7,
       speed: 210, damage: 22, level: 1, xp: 0, xpNext: 60,
       gold: 0, facing: 0, critChance: .15, lifeOnKill: 0,
@@ -579,6 +588,7 @@ function addMortality(n) {
 function playerAttack() {
   const p = world.player;
   if (p.attackCd > 0 || p.spinTime > 0 || !p.hasSpear) return;
+  if (p.weapon === 'scythe') { scytheAttack(); return; }
   let stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
   if (mortalityTier() >= 4) stage = p.comboTimer > 0 ? (p.combo % 2) + 1 : 1;
   p.attackDir = aimAngle();
@@ -624,9 +634,50 @@ function playerAttack() {
   if (hitAny) shake = Math.min(10, shake + 3);
 }
 
+function scytheAttack() {
+  const p = world.player;
+  let stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
+  if (mortalityTier() >= 4) stage = p.comboTimer > 0 ? (p.combo % 2) + 1 : 1;
+  p.attackDir = aimAngle();
+  p.combo = stage;
+  p.comboTimer = stage === 3 ? 0 : 1.1;
+  let hitAny = false;
+  if (stage < 3) {
+    p.attackCd = p.attackCdMax * 1.3; p.attackAnim = .26; p.attackAnimMax = .26;
+    const range = 130, arc = 1.2;
+    for (const e of world.enemies) {
+      if (e.dying) continue;
+      const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
+      if (d > range + e.r) continue;
+      let da = Math.atan2(e.y - p.y, e.x - p.x) - p.attackDir;
+      while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      if (Math.abs(da) > arc) continue;
+      const isCrit = Math.random() < p.critChance;
+      damageEnemy(e, p.damage * (mortalityTier() >= 1 ? (p.tierBoost > 0 ? 1.35 : 1.2) : 1) * 1.3 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 240, Math.sin(p.attackDir) * 240, isCrit);
+      hitAny = true;
+    }
+  } else {
+    p.attackCd = p.attackCdMax * 2.4; p.attackAnim = .34; p.attackAnimMax = .34;
+    for (const e of world.enemies) {
+      if (e.dying) continue;
+      const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
+      if (d > 125 + e.r) continue;
+      const a = Math.atan2(e.y - p.y, e.x - p.x);
+      const isCrit = Math.random() < p.critChance;
+      damageEnemy(e, p.damage * 1.8 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(a) * 300, Math.sin(a) * 300, isCrit);
+      hitAny = true;
+    }
+    world.echoes.push({ x: p.x, y: p.y, t: .25, slam: true });
+    shake = Math.min(14, shake + 8);
+    addParticles(p.x, p.y + 6, '#8a7040', 20, 260);
+    sfx('whirl');
+  }
+  if (hitAny) shake = Math.min(10, shake + 3);
+}
+
 function startThrow() {
   const p = world.player;
-  if (!p.hasSpear || p.throwCd > 0 || p.mana < 20) return;
+  if (p.weapon === 'scythe' || !p.hasSpear || p.throwCd > 0 || p.mana < 20) return;
   p.mana -= 20;
   p.throwCd = p.throwCdMax;
   p.hasSpear = false;
@@ -641,7 +692,28 @@ function startSweep() {
   const p = world.player;
   if (p.spinTime > 0 || p.sweepCd > 0 || p.mana < 15 || !p.hasSpear) return;
   p.mana -= 15;
-  p.spinTime = p.spinDur; p.sweepCd = p.sweepCdMax;
+  p.sweepCd = p.sweepCdMax;
+  if (p.weapon === 'scythe') {
+    p.sweepAnim = .32; p.sweepDir = p.attackDir = aimAngle(); p.sweepId++;
+    for (const e of world.enemies) {
+      if (e.dying || e.lastSweepId === p.sweepId) continue;
+      const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
+      if (d > 130 + e.r) continue;
+      let da = Math.atan2(e.y - p.y, e.x - p.x) - p.sweepDir;
+      while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      const front = Math.abs(da) < 1.25, back = Math.abs(Math.abs(da) - Math.PI) < 1.25;
+      if (!front && !back) continue;
+      e.lastSweepId = p.sweepId;
+      const isCrit = Math.random() < p.critChance;
+      damageEnemy(e, p.damage * 2.7 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.sweepDir) * 300, Math.sin(p.sweepDir) * 300, isCrit);
+    }
+    shake = Math.min(14, shake + 8);
+    addParticles(p.x, p.y, '#c9ccd4', 18, 240);
+    sfx('whirl');
+    if (p.echoSweep > 0 || mortalityTier() >= 4) world.echoes.push({ x: p.x, y: p.y, t: .42 });
+    return;
+  }
+  p.spinTime = p.spinDur;
   for (const e of world.enemies) {
     if (e.dying) continue;
     if (dist2(p.x, p.y, e.x, e.y) < (92 + e.r) * (92 + e.r)) {
@@ -710,7 +782,7 @@ function update(dt) {
 
   const mv = moveInput();
   document.getElementById('btnDash').classList.toggle('cd', p.dashCd > 0);
-  document.getElementById('btnThrow').classList.toggle('cd', !p.hasSpear || p.throwCd > 0);
+  document.getElementById('btnThrow').classList.toggle('cd', p.weapon === 'scythe' || !p.hasSpear || p.throwCd > 0);
 
   let spd = p.speed;
   if (p.spinTime > 0) spd *= .35;
@@ -894,15 +966,17 @@ function update(dt) {
     ec.t -= dt;
     if (ec.t <= 0) {
       world.echoes.splice(i, 1);
-      const er = ec.nova ? 110 : 92, edm = ec.nova ? .8 : .55, ecol = ec.nova ? '#e04030' : '#b06ad0';
-      for (const e of world.enemies) {
-        if (e.dying) continue;
-        if (dist2(ec.x, ec.y, e.x, e.y) < (er + e.r) * (er + e.r))
-          damageEnemy(e, p.damage * edm * rand(.9, 1.1), Math.cos(world.time * 7) * 140, Math.sin(world.time * 7) * 140, false);
+      if (!ec.slam) {
+        const er = ec.nova ? 110 : 92, edm = ec.nova ? .8 : .55, ecol = ec.nova ? '#e04030' : '#b06ad0';
+        for (const e of world.enemies) {
+          if (e.dying) continue;
+          if (dist2(ec.x, ec.y, e.x, e.y) < (er + e.r) * (er + e.r))
+            damageEnemy(e, p.damage * edm * rand(.9, 1.1), Math.cos(world.time * 7) * 140, Math.sin(world.time * 7) * 140, false);
+        }
+        addParticles(ec.x, ec.y, ecol, 16, 260);
+        shake = Math.min(10, shake + 3);
+        sfx('whirl');
       }
-      addParticles(ec.x, ec.y, ecol, 16, 260);
-      shake = Math.min(10, shake + 3);
-      sfx('whirl');
     }
   }
 
@@ -1584,7 +1658,7 @@ function draw() {
   if (p.invuln > 0 && Math.sin(world.time * 60) > 0) ctx.globalAlpha = .5;
 
   let spearExt = 0, leanX = 0, leanY = 0, attackPr = 0;
-  if (p.attackAnim > 0 && p.spinTime <= 0) {
+  if (p.attackAnim > 0 && p.spinTime <= 0 && p.weapon !== 'scythe') {
     const pr = attackPr = 1 - p.attackAnim / p.attackAnimMax;
     if (pr < .3) {
       spearExt = -7 * (pr / .3);
@@ -1603,7 +1677,43 @@ function draw() {
       ctx.stroke();
     }
   }
-  if (p.spinTime > 0) {
+  if (p.weapon === 'scythe') {
+    if (p.attackAnim > 0) {
+      const pr = attackPr = 1 - p.attackAnim / p.attackAnimMax;
+      const q = pr * pr;
+      if (p.combo === 3) {
+        renderScythe(p, p.attackDir - 1.55 + q * 3, 6, 1);
+        if (pr > .5) {
+          const rr = (pr - .5) / .5;
+          ctx.strokeStyle = 'rgba(201,160,40,' + ((1 - rr) * .55).toFixed(2) + ')';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 24 + rr * 100, 0, TAU); ctx.stroke();
+        }
+      } else {
+        const sdir = p.combo === 2 ? -1 : 1;
+        const swa = p.attackDir + sdir * (1.2 - q * 2.1);
+        renderScythe(p, swa, 5 + q * 5, 1);
+        ctx.strokeStyle = 'rgba(225,230,240,' + ((1 - q) * .4).toFixed(2) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 98, Math.min(swa, p.attackDir + sdir * 1.2), Math.max(swa, p.attackDir + sdir * 1.2));
+        ctx.stroke();
+      }
+    } else {
+      renderScythe(p, p.facing, 0, 1);
+    }
+    if (p.sweepAnim > 0) {
+      const pr = 1 - p.sweepAnim / .32;
+      const a1 = p.attackDir + 1.25 - pr * 2.5;
+      const a2 = p.attackDir + Math.PI - 1.25 + pr * 2.5;
+      renderScythe(p, a1, 6, 1);
+      renderScythe(p, a2, 6, .85);
+      ctx.strokeStyle = 'rgba(230,235,245,' + ((1 - pr) * .35).toFixed(2) + ')';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 102, a1 - .8, a1 + .8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 102, a2 - .8, a2 + .8); ctx.stroke();
+    }
+  } else if (p.spinTime > 0) {
     const pr = 1 - p.spinTime / p.spinDur;
     const spinExt = Math.sin(Math.min(1, pr * 1.3) * Math.PI) * 10;
     renderSpear(p, p.facing + (pr - .2) * TAU * 1.5, spinExt, .18);
@@ -1612,10 +1722,10 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,228,170,' + ((1 - pr) * .4).toFixed(3) + ')';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, 88, 0, TAU); ctx.stroke();
-  } else if (p.hasSpear) {
+  } else if (p.hasSpear && p.weapon !== 'scythe') {
     renderSpear(p, p.facing, spearExt, 1);
   }
-  if (p.sweepAnim > 0) {
+  if (p.sweepAnim > 0 && p.weapon !== 'scythe') {
     const pr = 1 - p.sweepAnim / .26;
     const gExt = Math.sin(pr * Math.PI) * 22;
     const ghostAlpha = ctx.globalAlpha;
@@ -1650,10 +1760,10 @@ function draw() {
   ctx.globalAlpha = 1;
 
   for (const ec of world.echoes) {
-    const pr = 1 - ec.t / (ec.nova ? .3 : .42);
-    ctx.strokeStyle = 'rgba(' + (ec.nova ? '224,64,48' : '176,106,208') + ',' + (pr * .5).toFixed(3) + ')';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(ec.x, ec.y, 18 + pr * 74, 0, TAU); ctx.stroke();
+    const pr = 1 - ec.t / (ec.slam ? .25 : ec.nova ? .3 : .42);
+    ctx.strokeStyle = 'rgba(' + (ec.slam ? '201,160,40' : ec.nova ? '224,64,48' : '176,106,208') + ',' + (pr * .55).toFixed(3) + ')';
+    ctx.lineWidth = ec.slam ? 5 : 3;
+    ctx.beginPath(); ctx.arc(ec.x, ec.y, 16 + pr * (ec.slam ? 110 : 74), 0, TAU); ctx.stroke();
   }
 
   for (const pa of world.particles) {
@@ -1801,6 +1911,29 @@ function renderSpear(p, ang, ext, alpha) {
   ctx.restore();
 }
 
+function renderScythe(p, ang, ext, alpha) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(ang);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = '#4a3826'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(26 + ext, 5); ctx.stroke();
+  ctx.strokeStyle = '#6a5238'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-10, 5.4); ctx.lineTo(26 + ext, 3.4); ctx.stroke();
+  const bx = 24 + ext, by = 3;
+  ctx.strokeStyle = '#9aa2ac'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.quadraticCurveTo(bx + 14, by - 2, bx + 16, by + 14);
+  ctx.stroke();
+  ctx.strokeStyle = '#e8ecf4'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(bx + 1, by - 2.5);
+  ctx.quadraticCurveTo(bx + 13, by - 4, bx + 14, by + 8);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawJoystick() {
   if (!joy.active) return;
   const S = 1 / PIX;
@@ -1915,7 +2048,7 @@ function updateDomHud(p) {
   const topHtml = '<span class="gold">Chambre ' + world.chamber + '</span>\nEnnemis : ' + remaining;
   if (domCache.top !== topHtml) { domCache.top = topHtml; hudTop.innerHTML = topHtml; }
 
-  const info = 'Niv. ' + p.level + ' \u2022 ' + WEAPON + ' \u2022 Or : ' + p.gold + ' \u2022 ' +
+  const info = 'Niv. ' + p.level + ' \u2022 ' + (p.weapon === 'scythe' ? 'Faux de Moisson' : WEAPON) + ' \u2022 Or : ' + p.gold + ' \u2022 ' +
     p.boons.length + (p.boons.length === 1 ? ' b\u00e9n\u00e9diction' : ' b\u00e9n\u00e9dictions');
   if (domCache.info !== info) { domCache.info = info; hudInfo.textContent = info; }
 
@@ -1981,12 +2114,16 @@ function goFullscreen() {
 function startGame() {
   document.getElementById('overlay').classList.add('hidden');
   goFullscreen();
-  newGame();
+  newGame(weaponChoice);
   state = 'play';
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   startChamber();
 }
 document.getElementById('startBtn').addEventListener('click', startGame);
+let weaponChoice = 'lance';
+const wLanceBtn = document.getElementById('wLance'), wScytheBtn = document.getElementById('wScythe');
+wLanceBtn.addEventListener('click', () => { weaponChoice = 'lance'; wLanceBtn.classList.add('sel'); wScytheBtn.classList.remove('sel'); });
+wScytheBtn.addEventListener('click', () => { weaponChoice = 'scythe'; wScytheBtn.classList.add('sel'); wLanceBtn.classList.remove('sel'); });
 document.getElementById('tutoStartBtn').addEventListener('click', startGame);
 document.getElementById('tutoBtn').addEventListener('click', () => {
   document.getElementById('menuScreen').classList.add('hidden');
