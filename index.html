@@ -44,6 +44,12 @@
   .ghostbtn { margin-top:.8em; padding:.5em 1.6em; font-size:.95em; font-family:inherit; cursor:pointer;
     color:#b9a888; background:transparent; border:1px solid rgba(201,151,63,.4); border-radius:6px; touch-action:manipulation; }
   .ghostbtn:hover { color:#e8d5a8; border-color:#c9973f; }
+  .infoBox { width:min(430px, 88vw); background:rgba(40,24,10,.35); border:1px solid rgba(201,151,63,.28);
+    border-radius:8px; padding:14px 18px; margin-top:14px; }
+  .infoBox p { margin:.35em 0; color:#b9a888; font-size:.95em; line-height:1.5; }
+  .infoBox .infoTitle { color:#e0a83f; font-weight:bold; letter-spacing:.05em; }
+  #updateBar { position:fixed; top:0; left:0; right:0; z-index:30; padding:10px 14px; text-align:center;
+    background:#7a3b0a; color:#ffe9b0; font-family:'Courier New', ui-monospace, monospace; font-size:14px; cursor:pointer; }
   .hidden { display:none !important; }
   #rewardOverlay { background:rgba(5,3,2,.88); z-index:9; }
   #btnPause {
@@ -129,6 +135,8 @@
   <div id="rewardCards"></div>
 </div>
 
+<div id="updateBar" class="hidden">Nouvelle version disponible — touche ici pour recharger</div>
+
 <div id="overlay">
   <div id="menuScreen">
     <div class="ornament"><i></i></div>
@@ -137,6 +145,7 @@
     <div id="stats" class="hidden" style="color:#d8c9a3; font-size:1.05em; margin:14px 0 0;"></div>
     <div><button id="startBtn">Descendre dans la crypte</button></div>
     <div><button id="tutoBtn" class="ghostbtn">Tutoriel</button></div>
+    <div><button id="infoBtn" class="ghostbtn">Informations</button></div>
   </div>
   <div id="tutoScreen" class="hidden">
     <h2 class="tutotitle">Les bases</h2>
@@ -147,11 +156,23 @@
     <div><button id="tutoStartBtn">C'est parti</button></div>
     <div><button id="tutoBackBtn" class="ghostbtn">Retour</button></div>
   </div>
+  <div id="infoScreen" class="hidden">
+    <h2 class="tutotitle">Informations</h2>
+    <div class="infoBox">
+      <p class="infoTitle">DIABLO V — Sanctuaire des Ombres</p>
+      <p>Version <b id="verNum"></b></p>
+      <p>Mini action-RPG façon Hades dans les cryptes de Tristram. Une seule arme, des chambres à purger, des bénédictions à choisir.</p>
+      <p>Moteur : HTML5 Canvas. Aucune dépendance, aucune donnée collectée.</p>
+    </div>
+    <div><button id="infoBackBtn" class="ghostbtn">Retour</button></div>
+  </div>
 </div>
 
 <script>
 (() => {
 'use strict';
+
+const GAME_VERSION = '1.5.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -1395,6 +1416,7 @@ function showMenu(death) {
   document.getElementById('startBtn').textContent = death ? 'Renaître de ses cendres' : 'Descendre dans la crypte';
   document.getElementById('tutoBtn').classList.toggle('hidden', !!death);
   document.getElementById('tutoScreen').classList.add('hidden');
+  document.getElementById('infoScreen').classList.add('hidden');
   document.getElementById('menuScreen').classList.remove('hidden');
   document.getElementById('overlay').classList.remove('hidden');
 }
@@ -1415,6 +1437,23 @@ document.getElementById('tutoBackBtn').addEventListener('click', () => {
   document.getElementById('tutoScreen').classList.add('hidden');
   document.getElementById('menuScreen').classList.remove('hidden');
 });
+document.getElementById('verNum').textContent = GAME_VERSION;
+document.getElementById('infoBtn').addEventListener('click', () => {
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('infoScreen').classList.remove('hidden');
+});
+document.getElementById('infoBackBtn').addEventListener('click', () => {
+  document.getElementById('infoScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+});
+fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })
+  .then(r => r.text())
+  .then(t => {
+    if (t.indexOf("GAME_VERSION = '" + GAME_VERSION + "'") === -1)
+      document.getElementById('updateBar').classList.remove('hidden');
+  })
+  .catch(() => {});
+document.getElementById('updateBar').addEventListener('click', () => location.reload());
 
 newGame();
 requestAnimationFrame(loop);
