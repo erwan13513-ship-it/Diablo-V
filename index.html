@@ -1130,7 +1130,7 @@ function draw() {
   const blink = critical && Math.floor(world.time * 6) % 2 === 0;
   const pulse = attackPr >= .3 ? 1.1 : 1;
   const pw = sprW * pulse, ph = sprH * pulse;
-  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - pw / 2 + leanX), Math.round(p.y + 16 - ph - bobY + leanY), pw, ph);
+  ctx.drawImage((blink ? heroRedFrames : heroFrames)[f], Math.round(p.x - pw / 2 + leanX), Math.round(p.y - ph / 2 - bobY + leanY), pw, ph);
   ctx.globalAlpha = 1;
 
   for (const pa of world.particles) {
@@ -1154,10 +1154,10 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  const lg = ctx.createRadialGradient(p.x, p.y, 100, p.x, p.y, 400);
+  const lg = ctx.createRadialGradient(p.x, p.y, 120, p.x, p.y, 420);
   lg.addColorStop(0, 'rgba(5,3,2,0)');
-  lg.addColorStop(.6, 'rgba(5,3,2,.06)');
-  lg.addColorStop(1, 'rgba(5,3,2,.38)');
+  lg.addColorStop(.6, 'rgba(5,3,2,.04)');
+  lg.addColorStop(1, 'rgba(5,3,2,.24)');
   ctx.fillStyle = lg;
   ctx.fillRect(world.camX - W, world.camY - H, W * 2, H * 2);
   const wg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 130);
@@ -1292,9 +1292,9 @@ function drawFog() {
 function drawVignette() {
   const S = 1 / PIX;
   ctx.setTransform(S, 0, 0, S, 0, 0);
-  const g = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * .35, CW / 2, CH / 2, Math.max(CW, CH) * .75);
+  const g = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * .48, CW / 2, CH / 2, Math.max(CW, CH) * .85);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.75)');
+  g.addColorStop(1, 'rgba(0,0,0,.4)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, CW, CH);
   if (flashTimer > 0) {
