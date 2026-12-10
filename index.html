@@ -175,7 +175,7 @@
 (() => {
 'use strict';
 
-const GAME_VERSION = '1.7.1';
+const GAME_VERSION = '1.8.0';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
@@ -317,7 +317,7 @@ function newGame() {
     player: {
       x: ARENA / 2, y: ARENA / 2, r: 16,
       hp: 100, maxHp: 100, mana: 60, maxMana: 60, manaRegen: 7,
-      speed: 255, damage: 22, level: 1, xp: 0, xpNext: 60,
+      speed: 210, damage: 22, level: 1, xp: 0, xpNext: 60,
       gold: 0, facing: 0, critChance: .15, lifeOnKill: 0,
       attackCd: 0, attackCdMax: .3, attackAnim: 0, attackDir: 0,
       sweepCd: 0, sweepCdMax: .9, spinTime: 0, spinDur: .35, sweepMult: 1,
@@ -444,7 +444,7 @@ function tryDash() {
   const mv = moveInput();
   let dx = mv.x, dy = mv.y;
   if (dx === 0 && dy === 0) { dx = Math.cos(p.facing); dy = Math.sin(p.facing); }
-  p.dashTime = .17; p.dashCd = p.dashCdMax;
+  p.dashTime = .19; p.dashCd = p.dashCdMax;
   p.dashDirX = dx; p.dashDirY = dy;
   p.dashId++;
   addParticles(p.x, p.y, '#d8c9a3', 12, 140);
@@ -649,7 +649,7 @@ function update(dt) {
   let spd = p.speed;
   if (p.spinTime > 0) spd *= .35;
   if (p.dashTime > 0) {
-    p.dashTime -= dt; spd = p.speed * 3.4;
+    p.dashTime -= dt; spd = p.speed * 3.8;
     mv.x = p.dashDirX; mv.y = p.dashDirY;
     const dashDmg = p.dashDamage > 0 ? p.dashDamage : mortalityTier() >= 2 ? p.damage * .5 : 0;
     if (dashDmg > 0) {
@@ -882,6 +882,11 @@ function makePillar() {
 }
 function drawPillar(x, y, idx, withBanner) {
   if (!pillarSprite) makePillar();
+  const lean = -(x - world.camX) * .0009;
+  ctx.save();
+  ctx.translate(x, y + 23);
+  ctx.transform(1, 0, lean, 1, 0, 0);
+  ctx.translate(-x, -(y + 23));
   ctx.drawImage(pillarSprite, x - 18, y - 47);
 
   const fl = 5 + Math.sin(world.time * 12 + x * .7 + y * .3) * 1.8;
@@ -919,9 +924,10 @@ function drawPillar(x, y, idx, withBanner) {
     ctx.fillStyle = '#c9973f';
     ctx.fillRect(x - 5, y - 14, 10, 2);
   }
+  ctx.restore();
 }
 function drawArchitecture() {
-  const inset = 74, gap = 240;
+  const inset = 74, gap = 240, inset2 = 430;
   let idx = 0;
   for (let x = gap * .5; x < ARENA - 60; x += gap) {
     drawPillar(x, inset, idx++, true);
@@ -931,6 +937,32 @@ function drawArchitecture() {
     drawPillar(inset, y, idx++, false);
     drawPillar(ARENA - inset, y, idx++, false);
   }
+  for (let x = gap; x < ARENA - 120; x += gap * 1.5) {
+    drawPillar(x, inset2, idx++, false);
+    drawPillar(x, ARENA - inset2, idx++, false);
+    drawPillar(inset2, x, idx++, false);
+    drawPillar(ARENA - inset2, x, idx++, false);
+  }
+}
+
+function drawWalls() {
+  const wh = 48;
+  const gT = ctx.createLinearGradient(0, -wh, 0, 0);
+  gT.addColorStop(0, '#0d0906'); gT.addColorStop(1, '#2e2115');
+  ctx.fillStyle = gT;
+  ctx.fillRect(-wh, -wh, ARENA + wh * 2, wh);
+  const gL = ctx.createLinearGradient(-wh, 0, 0, 0);
+  gL.addColorStop(0, '#0a0705'); gL.addColorStop(1, '#291d12');
+  ctx.fillStyle = gL;
+  ctx.fillRect(-wh, -wh, wh, ARENA + wh * 2);
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  for (let s = 0; s < ARENA + wh * 2; s += 64) {
+    ctx.fillRect(-wh + s, -wh, 3, wh);
+    ctx.fillRect(-wh, -wh + s, wh, 3);
+  }
+  ctx.strokeStyle = 'rgba(201,151,63,.16)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, ARENA - 2, ARENA - 2);
 }
 function makeFloor() {
   const c = document.createElement('canvas');
@@ -1048,6 +1080,7 @@ function draw() {
   ctx.fillRect(0, 0, ARENA, ARENA);
   ctx.strokeStyle = '#3a2a14'; ctx.lineWidth = 8;
   ctx.strokeRect(0, 0, ARENA, ARENA);
+  drawWalls();
 
   for (let i = 0; i < 26; i++) {
     const gx = ((i * 997) % ARENA), gy = ((i * 613) % ARENA);
