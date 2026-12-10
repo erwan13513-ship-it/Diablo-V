@@ -456,7 +456,7 @@ function moveInput() {
 function aimAngle() {
   const p = world.player;
   if (!isTouch) {
-    const mx = mouse.x + world.camX - W / 2, my = mouse.y + world.camY - H / 2;
+    const mx = mouse.x + world.camX - CW / 2, my = mouse.y + world.camY - CH / 2;
     return Math.atan2(my - p.y, mx - p.x);
   }
   let best = null, bd = 620 * 620;
@@ -708,7 +708,7 @@ function update(dt) {
 
   if (world.embers.length < 40 && Math.random() < dt * 9) {
     world.embers.push({
-      x: world.camX + rand(-W * .7, W * .7), y: world.camY + rand(-H * .7, H * .7),
+      x: world.camX + rand(-CW * .7, CW * .7), y: world.camY + rand(-CH * .7, CH * .7),
       vx: rand(-9, 9), vy: rand(-32, -12), life: rand(2.5, 4.5), maxLife: 4.5, ph: rand(0, TAU)
     });
   }
@@ -921,7 +921,7 @@ function draw() {
   const sx = shake > 0 ? rand(-shake, shake) : 0;
   const sy = shake > 0 ? rand(-shake, shake) : 0;
   const S = 1 / PIX;
-  const ox = W / 2 - world.camX + sx, oy = H / 2 - world.camY + sy;
+  const ox = CW / 2 - world.camX + sx, oy = CH / 2 - world.camY + sy;
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.save();
   ctx.translate(ox, oy);
@@ -1159,7 +1159,7 @@ function draw() {
   lg.addColorStop(.6, 'rgba(5,3,2,.04)');
   lg.addColorStop(1, 'rgba(5,3,2,.24)');
   ctx.fillStyle = lg;
-  ctx.fillRect(world.camX - W, world.camY - H, W * 2, H * 2);
+  ctx.fillRect(world.camX - CW, world.camY - CH, CW * 2, CH * 2);
   const wg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 130);
   wg.addColorStop(0, 'rgba(255,170,80,' + (.028 + .01 * Math.sin(world.time * 8)).toFixed(3) + ')');
   wg.addColorStop(1, 'rgba(0,0,0,0)');
