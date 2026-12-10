@@ -220,6 +220,7 @@ function newGame() {
       gold: 0, facing: 0, critChance: .15, lifeOnKill: 0,
       attackCd: 0, attackCdMax: .3, attackAnim: 0, attackDir: 0,
       elbowCd: 0, elbowCdMax: .8, elbowTime: 0, elbowId: 0, elbowMult: 1,
+      combo: 0, comboTimer: 0, attackAnimMax: .18, sweepAnim: 0, sweepDir: 0, sweepId: 0,
       dashCdMax: 1, dashCd: 0, dashTime: 0, dashDirX: 0, dashDirY: 0, dashId: 0, dashDamage: 0,
       invuln: 0, hurtAnim: 0, boons: []
     },
@@ -245,7 +246,7 @@ function spawnEnemy(kind) {
 
   const c = world.chamber;
   const scale = 1 + c * 0.16;
-  const e = { x, y, kind, hitAnim: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1, lastElbowId: -1 };
+  const e = { x, y, kind, hitAnim: 0, attackCd: rand(.3, 1), dying: 0, vx: 0, vy: 0, lastDashId: -1, lastElbowId: -1, lastSweepId: -1 };
 
   if (kind === 'skeleton') {
     Object.assign(e, { r: 14, hp: 30 * scale, maxHp: 30 * scale, speed: rand(95, 130), dmg: 8 + c * 1.5, color: '#cfc7b0', gold: 4 + c, xp: 12 + c * 2 });
@@ -400,20 +401,45 @@ function aimAngle() {
 function playerAttack() {
   const p = world.player;
   if (p.attackCd > 0 || p.elbowTime > 0) return;
-  p.attackCd = p.attackCdMax; p.attackAnim = .18;
+  const stage = p.comboTimer > 0 ? (p.combo % 3) + 1 : 1;
   p.attackDir = aimAngle();
-  const range = 108, arc = .7;
+  p.combo = stage;
+  p.comboTimer = stage === 3 ? 0 : .9;
   let hitAny = false;
-  for (const e of world.enemies) {
-    if (e.dying) continue;
-    const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
-    if (d > range + e.r) continue;
-    let da = Math.atan2(e.y - p.y, e.x - p.x) - p.attackDir;
-    while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-    if (Math.abs(da) > arc) continue;
-    const isCrit = Math.random() < p.critChance;
-    damageEnemy(e, p.damage * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
-    hitAny = true;
+
+  if (stage < 3) {
+    p.attackCd = p.attackCdMax; p.attackAnim = .18; p.attackAnimMax = .18;
+    const range = 108, arc = .7;
+    for (const e of world.enemies) {
+      if (e.dying) continue;
+      const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
+      if (d > range + e.r) continue;
+      let da = Math.atan2(e.y - p.y, e.x - p.x) - p.attackDir;
+      while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      if (Math.abs(da) > arc) continue;
+      const isCrit = Math.random() < p.critChance;
+      damageEnemy(e, p.damage * 1.05 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(p.attackDir) * 190, Math.sin(p.attackDir) * 190, isCrit);
+      hitAny = true;
+    }
+  } else {
+    p.attackCd = p.attackCdMax * 1.5; p.attackAnim = .26; p.attackAnimMax = .26;
+    p.sweepAnim = .26; p.sweepDir = p.attackDir; p.sweepId++;
+    for (const off of [-.78, 0, .78]) {
+      const dir = p.attackDir + off;
+      for (const e of world.enemies) {
+        if (e.dying || e.lastSweepId === p.sweepId) continue;
+        const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
+        if (d > 98 + e.r) continue;
+        let da = Math.atan2(e.y - p.y, e.x - p.x) - dir;
+        while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+        if (Math.abs(da) > .8) continue;
+        e.lastSweepId = p.sweepId;
+        const isCrit = Math.random() < p.critChance;
+        damageEnemy(e, p.damage * 1.35 * (isCrit ? 2 : 1) * rand(.9, 1.1), Math.cos(dir) * 260, Math.sin(dir) * 260, isCrit);
+        hitAny = true;
+      }
+    }
+    shake = Math.min(14, shake + 6);
   }
   if (hitAny) shake = Math.min(10, shake + 3);
 }
@@ -465,6 +491,9 @@ function update(dt) {
 
   p.attackCd = Math.max(0, p.attackCd - dt);
   p.attackAnim = Math.max(0, p.attackAnim - dt);
+  p.sweepAnim = Math.max(0, p.sweepAnim - dt);
+  p.comboTimer = Math.max(0, p.comboTimer - dt);
+  if (p.comboTimer <= 0) p.combo = 0;
   p.invuln = Math.max(0, p.invuln - dt);
   p.hurtAnim = Math.max(0, p.hurtAnim - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
@@ -826,25 +855,19 @@ function draw() {
 
   if (p.invuln > 0 && Math.sin(world.time * 60) > 0) ctx.globalAlpha = .5;
 
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.facing);
-  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / .18) * Math.PI) * 18 : 0;
-  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(34 + ext, 5); ctx.stroke();
-  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-4, 6.5); ctx.lineTo(34 + ext, 6.5); ctx.stroke();
-  ctx.fillStyle = '#8a6a30';
-  ctx.fillRect(30 + ext, 1.5, 3.5, 7);
-  ctx.fillStyle = '#c2cee0';
-  ctx.beginPath();
-  ctx.moveTo(33.5 + ext, 0);
-  ctx.lineTo(45 + ext, 5);
-  ctx.lineTo(33.5 + ext, 10);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(150,90,220,.55)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(36 + ext, 1.5); ctx.lineTo(43 + ext, 4.5); ctx.stroke();
-  ctx.restore();
+  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / p.attackAnimMax) * Math.PI) * 18 : 0;
+  renderSpear(p, p.facing, ext, 1);
+  if (p.sweepAnim > 0) {
+    const pr = 1 - p.sweepAnim / .26;
+    const gExt = Math.sin(pr * Math.PI) * 18;
+    const ghostAlpha = ctx.globalAlpha;
+    renderSpear(p, p.facing - .78, gExt, ghostAlpha * (1 - pr) * .55);
+    renderSpear(p, p.facing + .78, gExt, ghostAlpha * (1 - pr) * .55);
+    ctx.globalAlpha = ghostAlpha;
+    ctx.strokeStyle = 'rgba(255,228,170,' + ((1 - pr) * .35).toFixed(3) + ')';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 70, p.sweepDir - 1.35, p.sweepDir + 1.35); ctx.stroke();
+  }
 
   const sway = Math.sin(world.time * 9) * 1.6;
   ctx.fillStyle = '#241c28';
@@ -894,6 +917,28 @@ function draw() {
   drawVignette();
   drawHud(p);
   if (isTouch) drawJoystick();
+}
+
+function renderSpear(p, ang, ext, alpha) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(ang);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(34 + ext, 5); ctx.stroke();
+  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-4, 6.5); ctx.lineTo(34 + ext, 6.5); ctx.stroke();
+  ctx.fillStyle = '#8a6a30';
+  ctx.fillRect(30 + ext, 1.5, 3.5, 7);
+  ctx.fillStyle = '#c2cee0';
+  ctx.beginPath();
+  ctx.moveTo(33.5 + ext, 0);
+  ctx.lineTo(45 + ext, 5);
+  ctx.lineTo(33.5 + ext, 10);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,90,220,.55)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(36 + ext, 1.5); ctx.lineTo(43 + ext, 4.5); ctx.stroke();
+  ctx.restore();
 }
 
 function drawJoystick() {
