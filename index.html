@@ -431,7 +431,7 @@ function playerAttack() {
 
   if (stage < 3) {
     p.attackCd = p.attackCdMax; p.attackAnim = .18; p.attackAnimMax = .18;
-    const range = 108, arc = .7;
+    const range = 122, arc = .7;
     for (const e of world.enemies) {
       if (e.dying) continue;
       const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
@@ -451,7 +451,7 @@ function playerAttack() {
       for (const e of world.enemies) {
         if (e.dying || e.lastSweepId === p.sweepId) continue;
         const d = Math.sqrt(dist2(p.x, p.y, e.x, e.y));
-        if (d > 98 + e.r) continue;
+        if (d > 110 + e.r) continue;
         let da = Math.atan2(e.y - p.y, e.x - p.x) - dir;
         while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         if (Math.abs(da) > .8) continue;
@@ -935,7 +935,7 @@ function draw() {
 
   if (p.invuln > 0 && Math.sin(world.time * 60) > 0) ctx.globalAlpha = .5;
 
-  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / p.attackAnimMax) * Math.PI) * 18 : 0;
+  const ext = p.attackAnim > 0 ? Math.sin((1 - p.attackAnim / p.attackAnimMax) * Math.PI) * 22 : 0;
   if (p.spinTime > 0) {
     const pr = 1 - p.spinTime / p.spinDur;
     renderSpear(p, p.facing + pr * TAU * 1.5, Math.sin(Math.min(1, pr * 1.3) * Math.PI) * 10, 1);
@@ -947,7 +947,7 @@ function draw() {
   }
   if (p.sweepAnim > 0) {
     const pr = 1 - p.sweepAnim / .26;
-    const gExt = Math.sin(pr * Math.PI) * 18;
+    const gExt = Math.sin(pr * Math.PI) * 22;
     const ghostAlpha = ctx.globalAlpha;
     renderSpear(p, p.facing - .78, gExt, ghostAlpha * (1 - pr) * .55);
     renderSpear(p, p.facing + .78, gExt, ghostAlpha * (1 - pr) * .55);
@@ -1025,20 +1025,33 @@ function renderSpear(p, ang, ext, alpha) {
   ctx.translate(p.x, p.y);
   ctx.rotate(ang);
   ctx.globalAlpha = alpha;
-  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(34 + ext, 5); ctx.stroke();
-  ctx.strokeStyle = '#3a2c1c'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-4, 6.5); ctx.lineTo(34 + ext, 6.5); ctx.stroke();
+  ctx.fillStyle = '#3a2c1c';
+  ctx.fillRect(-9, 3.5, 4, 5);
+  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(40 + ext, 6); ctx.stroke();
+  ctx.strokeStyle = '#7a603e'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-5, 4.4); ctx.lineTo(40 + ext, 4.4); ctx.stroke();
+  ctx.strokeStyle = '#2c2115'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-5, 7.8); ctx.lineTo(40 + ext, 7.8); ctx.stroke();
   ctx.fillStyle = '#8a6a30';
-  ctx.fillRect(30 + ext, 1.5, 3.5, 7);
+  ctx.fillRect(37 + ext, .5, 4.5, 11);
+  ctx.fillStyle = '#6a4a20';
+  ctx.fillRect(37 + ext, .5, 4.5, 2);
+  ctx.fillRect(37 + ext, 9.5, 4.5, 2);
   ctx.fillStyle = '#c2cee0';
   ctx.beginPath();
-  ctx.moveTo(33.5 + ext, 0);
-  ctx.lineTo(45 + ext, 5);
-  ctx.lineTo(33.5 + ext, 10);
+  ctx.moveTo(41 + ext, -2);
+  ctx.lineTo(58 + ext, 5);
+  ctx.lineTo(41 + ext, 12);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(150,90,220,.55)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(36 + ext, 1.5); ctx.lineTo(43 + ext, 4.5); ctx.stroke();
+  ctx.fillStyle = '#e8f0fa';
+  ctx.beginPath();
+  ctx.moveTo(41 + ext, 2.8);
+  ctx.lineTo(52 + ext, 5);
+  ctx.lineTo(41 + ext, 7.2);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,90,220,.6)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(44 + ext, 1.8); ctx.lineTo(55 + ext, 5); ctx.stroke();
   ctx.restore();
 }
 
