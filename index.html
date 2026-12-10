@@ -12,17 +12,39 @@
     background:radial-gradient(ellipse at center, rgba(30,10,5,.93), rgba(5,3,2,.98)); color:#d8c9a3;
     font-family:'Courier New', ui-monospace, monospace; text-align:center; z-index:10; padding:16px;
   }
-  #overlay h1 { font-size:2.6em; margin:0 0 .2em; color:#c9973f; text-shadow:0 0 24px #7a3b0a, 0 2px 2px #000; letter-spacing:.06em; }
-  #overlay p { max-width:560px; line-height:1.55; color:#b9a888; }
-  #overlay .keys { color:#8a6f4a; font-size:.95em; margin-top:1em; }
+  #menuTitle { font-size:clamp(2.4em, 9vw, 3.6em); margin:0; color:#e0a83f; letter-spacing:.08em;
+    animation:emberPulse 3.2s ease-in-out infinite; }
+  #menuTitle.death { color:#a83232; animation:none; text-shadow:0 0 24px #500, 0 2px 2px #000; }
+  @keyframes emberPulse {
+    0%, 100% { text-shadow:0 0 16px #7a3b0a, 0 0 44px rgba(200,90,20,.35), 0 2px 2px #000; }
+    50% { text-shadow:0 0 26px #a0500f, 0 0 64px rgba(225,115,30,.5), 0 2px 2px #000; }
+  }
+  #menuSub { color:#8a6f4a; letter-spacing:.5em; text-indent:.5em; text-transform:uppercase; font-size:.85em; margin-top:8px; }
+  .ornament { display:flex; align-items:center; gap:12px; width:min(340px, 72vw); margin:0 0 20px; }
+  .ornament::before, .ornament::after { content:''; flex:1; height:2px; }
+  .ornament::before { background:linear-gradient(90deg, transparent, #6a4a1e); }
+  .ornament::after { background:linear-gradient(90deg, #6a4a1e, transparent); }
+  .ornament i { width:8px; height:8px; background:#c9973f; transform:rotate(45deg); box-shadow:0 0 10px #7a3b0a; }
+  .tutotitle { color:#c9973f; font-size:1.6em; margin:0; text-shadow:0 0 18px #7a3b0a; letter-spacing:.06em; }
+  #tutoScreen .trow { display:flex; align-items:center; gap:14px; text-align:left; width:min(430px, 88vw);
+    background:rgba(40,24,10,.35); border:1px solid rgba(201,151,63,.28); border-radius:8px; padding:10px 16px; margin-top:10px; }
+  #tutoScreen .trow svg { width:26px; height:26px; flex:none; }
+  #tutoScreen .trow p { margin:0; color:#d8c9a3; font-size:.95em; line-height:1.4; }
   #overlay button, .reward-card {
     margin-top:1.2em; padding:.7em 2.2em; font-size:1.2em; font-family:inherit; cursor:pointer;
     color:#e8d5a8; background:linear-gradient(#4a2a10, #2a1608); border:1px solid #8a5a20; border-radius:6px;
     text-shadow:0 1px 1px #000; touch-action:manipulation;
   }
   #overlay button:hover { background:linear-gradient(#6a3d16, #3a2009); border-color:#c9973f; }
+  #startBtn { animation:btnGlow 2.6s ease-in-out infinite; }
+  @keyframes btnGlow {
+    0%, 100% { box-shadow:0 0 10px rgba(201,151,63,.22), inset 0 0 14px rgba(0,0,0,.5); }
+    50% { box-shadow:0 0 24px rgba(224,130,40,.42), inset 0 0 14px rgba(0,0,0,.5); }
+  }
+  .ghostbtn { margin-top:.8em; padding:.5em 1.6em; font-size:.95em; font-family:inherit; cursor:pointer;
+    color:#b9a888; background:transparent; border:1px solid rgba(201,151,63,.4); border-radius:6px; touch-action:manipulation; }
+  .ghostbtn:hover { color:#e8d5a8; border-color:#c9973f; }
   .hidden { display:none !important; }
-  #deathTitle { color:#a83232; text-shadow:0 0 24px #500, 0 2px 2px #000; }
   #rewardOverlay { background:rgba(5,3,2,.88); z-index:9; }
   #btnPause {
     position:fixed; top:12px; right:14px; z-index:6; width:44px; height:44px;
@@ -108,18 +130,23 @@
 </div>
 
 <div id="overlay">
-  <h1 id="title">Diablo V — Sanctuaire des Ombres</h1>
-  <div id="stats" class="hidden" style="color:#d8c9a3; font-size:1.1em;"></div>
-  <p id="desc">Enfoncez-vous chambre après chambre dans les cryptes de Tristram. Purgez chaque salle, puis choisissez la bénédiction des anciens. Une seule arme, aucun retour en arrière — que la Lumière vous garde.</p>
-  <p class="keys" id="keysHelp">
-    <b>ZQSD / WASD</b> — se déplacer &nbsp;•&nbsp; <b>Clic gauche</b> — Fauche des Ombres &nbsp;•&nbsp;
-    <b>Clic droit / Espace</b> — Balayage à 360° (mana) &nbsp;•&nbsp; <b>Maj</b> — ruée (invulnérable)
-  </p>
-  <p class="keys hidden" id="touchHelp">
-    <b>Joystick</b> (moitié gauche) — se déplacer &nbsp;•&nbsp; <b>Lance</b> — attaque &nbsp;•&nbsp;
-    <b>Anneau</b> — balayage 360° &nbsp;•&nbsp; <b>Flèches</b> — ruée (invulnérable)
-  </p>
-  <button id="startBtn">Descendre dans la crypte</button>
+  <div id="menuScreen">
+    <div class="ornament"><i></i></div>
+    <h1 id="menuTitle">DIABLO V</h1>
+    <div id="menuSub">Sanctuaire des Ombres</div>
+    <div id="stats" class="hidden" style="color:#d8c9a3; font-size:1.05em; margin:14px 0 0;"></div>
+    <div><button id="startBtn">Descendre dans la crypte</button></div>
+    <div><button id="tutoBtn" class="ghostbtn">Tutoriel</button></div>
+  </div>
+  <div id="tutoScreen" class="hidden">
+    <h2 class="tutotitle">Les bases</h2>
+    <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="7" y="1" width="2" height="4"/><rect x="7" y="11" width="2" height="4"/><rect x="1" y="7" width="4" height="2"/><rect x="11" y="7" width="4" height="2"/><rect x="7" y="7" width="2" height="2"/></svg><p><b>Se déplacer</b> — joystick (gauche de l'écran) ou ZQSD</p></div>
+    <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="4" width="2" height="1"/><rect x="11" y="3" width="2" height="1"/><rect x="12" y="2" width="1" height="1"/></svg><p><b>Estoc</b> — enchaîne 3 coups, le 3e frappe en éventail</p></div>
+    <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/></svg><p><b>Balayage</b> — tour complet autour de toi (mana)</p></div>
+    <div class="trow"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="#e8d5a8"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/></svg><p><b>Ruée</b> — esquive éclair, invulnérable un instant</p></div>
+    <div><button id="tutoStartBtn">C'est parti</button></div>
+    <div><button id="tutoBackBtn" class="ghostbtn">Retour</button></div>
+  </div>
 </div>
 
 <script>
@@ -127,11 +154,7 @@
 'use strict';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-if (isTouch) {
-  document.getElementById('touchUI').classList.remove('hidden');
-  document.getElementById('keysHelp').classList.add('hidden');
-  document.getElementById('touchHelp').classList.remove('hidden');
-}
+if (isTouch) document.getElementById('touchUI').classList.remove('hidden');
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -410,15 +433,11 @@ function hurtPlayer(dmg) {
   if (p.hp <= 0) {
     p.hp = 0;
     state = 'dead';
-    document.getElementById('title').textContent = 'Vous êtes mort';
-    document.getElementById('title').id = 'deathTitle';
-    document.getElementById('stats').classList.remove('hidden');
+    showMenu(true);
     document.getElementById('stats').innerHTML =
       'Chambre atteinte : <b>' + world.chamber + '</b> &nbsp;•&nbsp; Ennemis tués : <b>' + world.killCount +
       '</b> &nbsp;•&nbsp; Or : <b>' + p.gold + '</b> &nbsp;•&nbsp; Niveau : <b>' + p.level +
       '</b><br>Bénédictions : ' + (p.boons.length ? p.boons.map(b => b.god).join(', ') : 'aucune');
-    document.getElementById('startBtn').textContent = 'Renaître de ses cendres';
-    document.getElementById('overlay').classList.remove('hidden');
   }
 }
 
@@ -1367,12 +1386,34 @@ document.getElementById('btnPause').addEventListener('pointerdown', e => { e.pre
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
-document.getElementById('startBtn').addEventListener('click', () => {
+function showMenu(death) {
+  const t = document.getElementById('menuTitle');
+  t.textContent = death ? 'Vous êtes mort' : 'DIABLO V';
+  t.classList.toggle('death', !!death);
+  document.getElementById('menuSub').classList.toggle('hidden', !!death);
+  document.getElementById('stats').classList.toggle('hidden', !death);
+  document.getElementById('startBtn').textContent = death ? 'Renaître de ses cendres' : 'Descendre dans la crypte';
+  document.getElementById('tutoBtn').classList.toggle('hidden', !!death);
+  document.getElementById('tutoScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function startGame() {
   document.getElementById('overlay').classList.add('hidden');
   newGame();
   state = 'play';
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   startChamber();
+}
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('tutoStartBtn').addEventListener('click', startGame);
+document.getElementById('tutoBtn').addEventListener('click', () => {
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('tutoScreen').classList.remove('hidden');
+});
+document.getElementById('tutoBackBtn').addEventListener('click', () => {
+  document.getElementById('tutoScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
 });
 
 newGame();
